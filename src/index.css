@@ -1,0 +1,225 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Cormorant Garamond", Georgia, serif;
+  --font-script: "Great Vibes", cursive;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+
+  --color-porcelain: #FDF9F8;
+  --color-blush: #FDE4EA;
+  --color-ribbon: #F9B8CE;
+  --color-minjin-rose: #E898AA;
+  --color-mauve: #B06776;
+  --color-plum: #3E1824;
+  --color-velvet: #240D15;
+  --color-champagne: #D4AF6A;
+}
+
+:root {
+  color-scheme: light;
+}
+
+html {
+  background-color: #FDF9F8;
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+}
+
+body {
+  overflow-x: hidden;
+  position: relative;
+}
+
+/* Custom luxury rose scrollbar */
+::-webkit-scrollbar {
+  width: 9px;
+}
+::-webkit-scrollbar-track {
+  background: #FDF9F8;
+}
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #E898AA 0%, #B06776 100%);
+  border-radius: 9999px;
+  border: 2px solid #FDF9F8;
+}
+
+/* Animated Coquette Aurora Mesh (#110, #111, #112) */
+.aurora-mesh {
+  background:
+    radial-gradient(at 15% 18%, rgba(249, 184, 206, 0.55) 0px, transparent 52%),
+    radial-gradient(at 84% 12%, rgba(212, 175, 106, 0.25) 0px, transparent 48%),
+    radial-gradient(at 78% 82%, rgba(232, 152, 170, 0.42) 0px, transparent 55%),
+    radial-gradient(at 18% 85%, rgba(253, 228, 234, 0.85) 0px, transparent 55%),
+    #FDF9F8;
+  background-size: 160% 160%;
+  animation: auroraShift 16s ease-in-out infinite alternate;
+}
+
+@keyframes auroraShift {
+  0% {
+    background-position: 0% 25%;
+  }
+  50% {
+    background-position: 100% 60%;
+  }
+  100% {
+    background-position: 30% 100%;
+  }
+}
+
+/* Subtle editorial film grain (#117) */
+.editorial-grain {
+  background-image: radial-gradient(rgba(176, 103, 118, 0.08) 1px, transparent 0);
+  background-size: 22px 22px;
+}
+
+/* Animated Gradient Text (#92) */
+.text-shimmer-glam {
+  background: linear-gradient(
+    110deg,
+    #B06776 0%,
+    #E898AA 30%,
+    #D4AF6A 50%,
+    #E898AA 70%,
+    #9E4F62 100%
+  );
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: textShimmer 5.5s linear infinite;
+}
+
+@keyframes textShimmer {
+  0% {
+    background-position: 0% center;
+  }
+  100% {
+    background-position: 220% center;
+  }
+}
+
+/* Outline to Fill Kinetic Heading (#93) */
+.outline-glam-text {
+  color: transparent;
+  -webkit-text-stroke: 1.5px rgba(176, 103, 118, 0.55);
+  transition: color 0.45s ease, text-shadow 0.45s ease;
+}
+
+.outline-glam-text:hover {
+  color: #E898AA;
+  text-shadow: 0 0 28px rgba(232, 152, 170, 0.65);
+}
+
+/* Glassmorphism Premium Card (#41) */
+.glass-coquette {
+  background: rgba(255, 250, 251, 0.72);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(232, 152, 170, 0.34);
+  box-shadow:
+    0 20px 50px -20px rgba(176, 103, 118, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.glass-velvet {
+  background: rgba(54, 21, 33, 0.58);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(249, 184, 206, 0.24);
+  box-shadow:
+    0 24px 60px -20px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 240, 245, 0.14);
+}
+
+/* Holographic Light Sweep (#50, #54) */
+.light-sweep {
+  position: relative;
+  overflow: hidden;
+}
+
+.light-sweep::after {
+  content: "";
+  position: absolute;
+  inset: -100% -60%;
+  background: linear-gradient(
+    115deg,
+    transparent 35%,
+    rgba(255, 255, 255, 0.58) 49%,
+    rgba(212, 175, 106, 0.28) 52%,
+    transparent 65%
+  );
+  transform: translateX(-110%) rotate(10deg);
+  transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.light-sweep:hover::after {
+  transform: translateX(110%) rotate(10deg);
+}
+
+/* Infinite Marquee (#94) */
+@keyframes marqueeScroll {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: marqueeScroll 28s linear infinite;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+/* Rotating Circular Stamp (#91) */
+@keyframes slowSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-spin-slow {
+  animation: slowSpin 18s linear infinite;
+}
+
+/* Ken Burns Ambient Motion (#69) */
+@keyframes kenBurns {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  100% {
+    transform: scale(1.09) translate3d(-1.5%, -1%, 0);
+  }
+}
+
+.animate-ken-burns {
+  animation: kenBurns 18s ease-in-out infinite alternate;
+}
+
+/* Pink Brush Highlight (inspired by Promo Gel + Rubber $150) */
+.brush-ribbon-bg {
+  background: linear-gradient(95deg, #F9B8CE 0%, #FAD0DC 55%, #F5A3BE 100%);
+  border-radius: 14px 28px 16px 24px / 22px 12px 26px 14px;
+  box-shadow: 0 12px 28px -10px rgba(232, 152, 170, 0.65);
+}
+
+/* Reduced motion accessibility */
+@media (prefers-reduced-motion: reduce) {
+  .aurora-mesh,
+  .text-shimmer-glam,
+  .animate-marquee,
+  .animate-spin-slow,
+  .animate-ken-burns {
+    animation: none !important;
+  }
+}
