@@ -24,6 +24,8 @@ import { Preloader } from './components/Preloader';
 import { CustomCursor } from './components/CustomCursor';
 import { Navbar } from './components/Navbar';
 import { BookingModal } from './components/BookingModal';
+import { ScrollGloveShowcase } from './components/ScrollGloveShowcase';
+import { EditorialLookbook } from './components/EditorialLookbook';
 import {
   FAQ_ITEMS,
   OFFICIAL_BRAND_GALLERY,
@@ -455,6 +457,11 @@ export function App() {
       </section>
 
       {/* ============================================================
+          3.5 SCROLL-DRIVEN PINK GLOVES & "¡ESTAMOS ABIERTOS!" SHOWCASE
+         ============================================================ */}
+      <ScrollGloveShowcase onOpenBooking={openBooking} />
+
+      {/* ============================================================
           4. 3D INTERACTIVE GLAM FINISH LAB (#10, #169, #172)
          ============================================================ */}
       <GlamLab3D onSelectFinishForBooking={(finish) => openBooking(finish)} />
@@ -721,6 +728,12 @@ export function App() {
               </motion.div>
             </div>
           </div>
+
+          {/* Vibrant Editorial Lookbook (Uñas 2027, Pestañas Pink/Neon/Gold & Backstage) */}
+          <EditorialLookbook
+            onPreviewImage={(img) => setLightboxImage(img)}
+            onBookStyle={(style) => openBooking(style)}
+          />
         </div>
       </section>
 

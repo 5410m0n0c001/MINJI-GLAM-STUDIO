@@ -250,6 +250,125 @@ export const FINISH_PRESETS_3D: FinishPreset3D[] = [
   },
 ];
 
+export interface LookbookItem {
+  id: string;
+  title: string;
+  subtitle: string;
+  category: 'unas' | 'pestanas' | 'backstage';
+  tag: string;
+  src: string;
+  glowShadow: string;
+  badgeColor: string;
+  objectPosition?: string;
+  featured?: boolean;
+}
+
+export const EDITORIAL_LOOKBOOK: LookbookItem[] = [
+  {
+    id: 'nails-2027-rose',
+    title: 'Champagne Rose 2027',
+    subtitle: 'Glitter rosa malva, copas de brindis y fuegos artificiales en oro',
+    category: 'unas',
+    tag: 'Especial Año Nuevo 2027',
+    src: 'assets/editorial/nails-2027-rose-gold.jpg',
+    glowShadow: 'hover:shadow-[0_28px_70px_-15px_rgba(212,175,106,0.65)]',
+    badgeColor: 'bg-[#F9B8CE]/90 text-[#3E1824]',
+    featured: true,
+  },
+  {
+    id: 'lashes-bw-pink',
+    title: 'Vogue Pink Lashes',
+    subtitle: 'Editorial en alto contraste con destello rosa intenso',
+    category: 'pestanas',
+    tag: 'Editorial Firma',
+    src: 'assets/editorial/lashes-bw-pink.jpg',
+    glowShadow: 'hover:shadow-[0_28px_70px_-15px_rgba(244,114,182,0.72)]',
+    badgeColor: 'bg-[#EC4899]/90 text-white',
+    objectPosition: 'object-top scale-[1.06]',
+    featured: true,
+  },
+  {
+    id: 'nails-burgundy-gold',
+    title: 'Velvet Crimson & Gold',
+    subtitle: 'Uñas stiletto vino mate con relieves en oro líquido y corazón 3D',
+    category: 'unas',
+    tag: 'Lujo Posadas',
+    src: 'assets/editorial/nails-burgundy-gold.jpg',
+    glowShadow: 'hover:shadow-[0_28px_70px_-15px_rgba(185,28,28,0.58)]',
+    badgeColor: 'bg-[#7F1D1D]/90 text-[#FDE68A]',
+  },
+  {
+    id: 'lashes-crystals',
+    title: 'Crystal Wispy Glam',
+    subtitle: 'Extensión wispy con abanicos ligeros y brillo holográfico',
+    category: 'pestanas',
+    tag: 'Efecto Wispy',
+    src: 'assets/editorial/lashes-crystals-wispy.jpg',
+    glowShadow: 'hover:shadow-[0_28px_70px_-15px_rgba(232,152,170,0.72)]',
+    badgeColor: 'bg-white/90 text-[#4A1F2B]',
+  },
+  {
+    id: 'nails-2027-black',
+    title: 'Midnight Gold 2027',
+    subtitle: 'Negro espejo con destellos dorados para recibir el 2027',
+    category: 'unas',
+    tag: 'Edición 2027',
+    src: 'assets/editorial/nails-2027-black-gold.jpg',
+    glowShadow: 'hover:shadow-[0_28px_70px_-15px_rgba(212,175,106,0.72)]',
+    badgeColor: 'bg-[#1C1917]/90 text-[#F3D39C]',
+  },
+  {
+    id: 'lashes-neon',
+    title: 'Electric Neon Glow',
+    subtitle: 'Curvatura protagonista con energía nocturna y volumen suave',
+    category: 'pestanas',
+    tag: 'Impacto Total',
+    src: 'assets/editorial/lashes-neon-pink.jpg',
+    glowShadow: 'hover:shadow-[0_28px_70px_-15px_rgba(217,70,239,0.7)]',
+    badgeColor: 'bg-[#C026D3]/90 text-white',
+  },
+  {
+    id: 'lashes-gold-glitter',
+    title: 'Golden Cat-Eye',
+    subtitle: 'Mirada felina densa con destellos champagne para eventos',
+    category: 'pestanas',
+    tag: 'Fiestas Diciembre',
+    src: 'assets/editorial/lashes-gold-glitter.jpg',
+    glowShadow: 'hover:shadow-[0_28px_70px_-15px_rgba(217,119,6,0.58)]',
+    badgeColor: 'bg-[#D4AF6A]/95 text-[#260E16]',
+  },
+  {
+    id: 'nails-black-leopard',
+    title: 'Noir Leopard Trend',
+    subtitle: 'Negro brillante combinado con animal print aesthetic',
+    category: 'unas',
+    tag: 'Tendencia Viral',
+    src: 'assets/editorial/nails-black-leopard.jpg',
+    glowShadow: 'hover:shadow-[0_28px_70px_-15px_rgba(62,24,36,0.6)]',
+    badgeColor: 'bg-[#3E1824]/90 text-[#FDE4EA]',
+  },
+  {
+    id: 'backstage-tools',
+    title: 'Precisión & Higiene',
+    subtitle: 'Pinzas esterilizadas y herramientas impecables en cada servicio',
+    category: 'backstage',
+    tag: 'Estándar Boutique',
+    src: 'assets/editorial/tools-magenta-glass.jpg',
+    glowShadow: 'hover:shadow-[0_28px_70px_-15px_rgba(236,72,153,0.68)]',
+    badgeColor: 'bg-[#DB2777]/90 text-white',
+  },
+  {
+    id: 'backstage-precision',
+    title: 'Aislamiento Pelo a Pelo',
+    subtitle: 'Cuidado milimétrico de tu pestaña natural en cada aplicación',
+    category: 'backstage',
+    tag: 'Técnica Pro',
+    src: 'assets/editorial/lashes-precision-bw.png',
+    glowShadow: 'hover:shadow-[0_28px_70px_-15px_rgba(176,103,118,0.55)]',
+    badgeColor: 'bg-white/90 text-[#3E1824]',
+  },
+];
+
 export const OFFICIAL_BRAND_GALLERY = [
   {
     id: 'flyer-diciembre',
