@@ -72,8 +72,8 @@ export const PROMO_ITEMS: PromoItem[] = [
     price: '$150',
     details: 'Incluye 2 tonos de gel sin diseño',
     highlightColor: 'ribbon',
-    flyerImage: '/assets/brand/promo-gel-rubber.jpeg',
-    editorialImage: '/assets/generated/nails-rubber-minimal.jpg',
+    flyerImage: 'assets/brand/promo-gel-rubber.jpeg',
+    editorialImage: 'assets/generated/nails-rubber-minimal.jpg',
     tag: 'Favorito Gen Z',
   },
   {
@@ -84,8 +84,8 @@ export const PROMO_ITEMS: PromoItem[] = [
     price: '$200',
     details: 'Incluye 2 tonos de gel únicamente',
     highlightColor: 'mauve',
-    flyerImage: '/assets/brand/promo-gel-manos-pies.jpeg',
-    editorialImage: '/assets/generated/nails-glazed-coquette.jpg',
+    flyerImage: 'assets/brand/promo-gel-manos-pies.jpeg',
+    editorialImage: 'assets/generated/nails-glazed-coquette.jpg',
     tag: 'Combo Completo',
   },
   {
@@ -96,8 +96,8 @@ export const PROMO_ITEMS: PromoItem[] = [
     price: 'Abierta',
     details: '¡Asegura tu cita y comienza el mes luciendo increíble! ♡',
     highlightColor: 'champagne',
-    flyerImage: '/assets/brand/flyer-diciembre.jpeg',
-    editorialImage: '/assets/generated/lashes-wispy-glam.jpg',
+    flyerImage: 'assets/brand/flyer-diciembre.jpeg',
+    editorialImage: 'assets/generated/lashes-wispy-glam.jpg',
     tag: 'Cupo Limitado',
   },
 ];
@@ -255,25 +255,25 @@ export const OFFICIAL_BRAND_GALLERY = [
     id: 'flyer-diciembre',
     title: 'Agenda Abierta Diciembre',
     category: 'Temporada',
-    src: '/assets/brand/flyer-diciembre.jpeg',
+    src: 'assets/brand/flyer-diciembre.jpeg',
   },
   {
     id: 'promo-inauguracion',
     title: 'Promociones x Inauguración',
     category: 'Lanzamiento',
-    src: '/assets/brand/promo-inauguracion.jpeg',
+    src: 'assets/brand/promo-inauguracion.jpeg',
   },
   {
     id: 'promo-gel-rubber',
     title: 'Gel + Rubber $150',
     category: 'Uñas',
-    src: '/assets/brand/promo-gel-rubber.jpeg',
+    src: 'assets/brand/promo-gel-rubber.jpeg',
   },
   {
     id: 'promo-gel-manos-pies',
     title: 'Gel Manos + Pies $200',
     category: 'Combo',
-    src: '/assets/brand/promo-gel-manos-pies.jpeg',
+    src: 'assets/brand/promo-gel-manos-pies.jpeg',
   },
 ];
 

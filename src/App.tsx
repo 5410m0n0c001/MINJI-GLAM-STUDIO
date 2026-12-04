@@ -286,7 +286,7 @@ export function App() {
               <TiltCard className="glass-coquette rounded-3xl p-4">
                 <div className="flex items-center gap-3.5">
                   <img
-                    src="/assets/generated/nails-glazed-coquette.jpg"
+                    src="assets/generated/nails-glazed-coquette.jpg"
                     alt="Uñas glazed coquette MINJIN"
                     className="h-20 w-20 rounded-2xl object-cover shadow-md"
                   />
@@ -616,8 +616,8 @@ export function App() {
               className="lg:col-span-5"
             >
               <BeforeAfterSlider
-                leftImage="/assets/generated/nails-rubber-minimal.jpg"
-                rightImage="/assets/generated/nails-glazed-coquette.jpg"
+                leftImage="assets/generated/nails-rubber-minimal.jpg"
+                rightImage="assets/generated/nails-glazed-coquette.jpg"
                 leftLabel="Rubber Natural · $150"
                 rightLabel="Glazed Coquette Pearl"
               />
@@ -634,7 +634,7 @@ export function App() {
                 className="group relative overflow-hidden rounded-[2rem] border border-[#E898AA]/30 shadow-lg"
               >
                 <img
-                  src="/assets/generated/lashes-wispy-glam.jpg"
+                  src="assets/generated/lashes-wispy-glam.jpg"
                   alt="Pestañas Wispy estilo K-Beauty MINJIN"
                   className="h-72 w-full object-cover transition-transform duration-700 group-hover:scale-108 sm:h-full"
                 />
@@ -700,7 +700,7 @@ export function App() {
               >
                 <div className="h-60 overflow-hidden sm:h-64">
                   <img
-                    src="/assets/generated/studio-ambiance-glam.jpg"
+                    src="assets/generated/studio-ambiance-glam.jpg"
                     alt="Inspiración de ambiente boutique MINJIN GLAM STUDIO"
                     className="animate-ken-burns h-full w-full object-cover"
                   />
@@ -735,12 +735,12 @@ export function App() {
               <div className="lg:col-span-5">
                 <TiltCard maxTilt={7} className="overflow-hidden rounded-[2rem] border-4 border-white shadow-[0_24px_60px_-18px_rgba(176,103,118,0.45)]">
                   <img
-                    src="/assets/brand/flyer-diciembre.jpeg"
+                    src="assets/brand/flyer-diciembre.jpeg"
                     alt="Agenda abierta para Diciembre — MINJIN GLAM STUDIO"
                     className="w-full cursor-pointer object-cover"
                     onClick={() =>
                       setLightboxImage({
-                        src: '/assets/brand/flyer-diciembre.jpeg',
+                        src: 'assets/brand/flyer-diciembre.jpeg',
                         title: 'Agenda Abierta para Diciembre — MINJIN GLAM STUDIO',
                       })
                     }
