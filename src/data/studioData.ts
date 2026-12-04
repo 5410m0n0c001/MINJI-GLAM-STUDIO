@@ -44,9 +44,9 @@ export const STUDIO_INFO = {
   fullName: 'MINJIN GLAM STUDIO',
   slogan: 'Brilla suave. Brilla MINJIN.',
   tagline: 'Tu ritual glam en uñas y pestañas en Cuernavaca.',
-  // Reemplaza con el número real de WhatsApp (52 + 10 dígitos de Cuernavaca, ej. 527771234567)
-  whatsappNumber: '527770000000',
-  whatsappDisplay: '+52 777 000 0000 (Personalizable)',
+  // Número oficial de WhatsApp de MINJIN GLAM STUDIO (Cuernavaca, Morelos)
+  whatsappNumber: '527774995211',
+  whatsappDisplay: '+52 777 499 5211',
   instagramHandle: '@minjinglamstudio',
   tiktokHandle: '@minjinglamstudio',
   mapsUrl: 'https://maps.app.goo.gl/8c5GhAJMgt3EdBp6A',

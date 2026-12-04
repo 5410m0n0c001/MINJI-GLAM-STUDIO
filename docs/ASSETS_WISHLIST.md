@@ -13,7 +13,7 @@ Sin embargo, para llevar el sitio a **conversión real máxima** y desbloquear e
 
 | Recurso | Para qué se usa en la web | Cómo actualizarlo |
 | :--- | :--- | :--- |
-| **Número de WhatsApp oficial** | Conectar todos los botones de **"Agenda tu cita"** y el generador automático de mensaje | Editar `WHATSAPP_NUMBER` en `src/data/studioData.ts` |
+| **Número de WhatsApp oficial** | ✅ Configurado (`+52 777 499 5211`) en botones de **"Agenda tu cita"** y generador automático de mensaje | `whatsappNumber` en `src/data/studioData.ts` |
 | **Usuarios de Instagram y TikTok** | Botones sociales del header, galería y footer | Editar `SOCIAL_LINKS` en `src/data/studioData.ts` |
 | **Menú completo de Pestañas y Uñas** | Precios reales de pestañas (Clásicas, Híbridas, Volumen, Wispy, Lifting) y extras de Nail Art | Editar `SERVICES` en `src/data/studioData.ts` |
 | **Horarios de atención exactos** | Mostrar disponibilidad real en la sección de Ubicación y Diciembre | Editar `STUDIO_INFO` en `src/data/studioData.ts` |

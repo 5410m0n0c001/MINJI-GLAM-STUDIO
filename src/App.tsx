@@ -779,6 +779,17 @@ export function App() {
                       {STUDIO_INFO.addressLine}
                     </p>
                     <p className="text-xs text-[#6B3A48]">{STUDIO_INFO.cityLine}</p>
+                    <p className="mt-2 text-xs font-semibold text-[#4A1F2B]">
+                      WhatsApp:{' '}
+                      <a
+                        href={`https://wa.me/${STUDIO_INFO.whatsappNumber}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-[#B06776] underline-offset-2 hover:underline"
+                      >
+                        {STUDIO_INFO.whatsappDisplay}
+                      </a>
+                    </p>
                     <a
                       href={STUDIO_INFO.mapsUrl}
                       target="_blank"
@@ -961,7 +972,7 @@ export function App() {
           </div>
 
           <div className="mt-10 flex flex-col items-center justify-between gap-2 border-t border-white/10 pt-6 text-[11px] text-[#FDE4EA]/55 sm:flex-row">
-            <p>© {new Date().getFullYear()} {STUDIO_INFO.fullName}. Cuernavaca, Morelos.</p>
+            <p>© {new Date().getFullYear()} {STUDIO_INFO.fullName}. Cuernavaca, Morelos · WhatsApp {STUDIO_INFO.whatsappDisplay}</p>
             <p>Uñas · Rubber Gel · Pestañas Glam</p>
           </div>
         </div>
