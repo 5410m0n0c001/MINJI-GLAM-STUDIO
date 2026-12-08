@@ -16,7 +16,7 @@ export interface ServiceItem {
   category: 'unas' | 'pestanas';
   name: string;
   price: string;
-  duration: string;
+  duration?: string;
   description: string;
   popular?: boolean;
   isPromo?: boolean;
@@ -128,6 +128,40 @@ export const SERVICES: ServiceItem[] = [
     includes: ['Esmaltado en gel manos + pies', 'Sobre uña natural', '2 tonos de gel únicamente'],
   },
   {
+    id: 'gel-una-natural',
+    category: 'unas',
+    name: 'Gel en Uña Natural (manos o pies)',
+    price: '$120 MXN',
+    description: 'Esmaltado en gel sobre tu uña natural, brillo espejo y larga duración.',
+    includes: ['Manos o pies', '2 tonos de gel', 'Sin decoración'],
+  },
+  {
+    id: 'nivelacion',
+    category: 'unas',
+    name: 'Nivelación (Rubber o Gel de Construcción)',
+    price: '$200 MXN',
+    description: 'Refuerzo y nivelación de tu uña natural para un acabado uniforme y resistente.',
+    includes: ['Rubber o gel de construcción', '2 tonos de gel', 'Sin decoración'],
+  },
+  {
+    id: 'acrilico-polygel',
+    category: 'unas',
+    name: 'Uñas Acrílicas o Polygel',
+    price: 'Desde $300 MXN',
+    description:
+      'Precio según largo: #1 $300 · #2 $350 · #3 $400 · #4 $450 · #5 $500 · #6 $600 · #7 $700 · #8 $800 · #9 $900 · #10 $1,000.',
+    includes: ['Largo #1 al #10', '2 tonos de gel, sin diseño', 'Diseño se cotiza por DM o WhatsApp'],
+  },
+  {
+    id: 'retiros-unas',
+    category: 'unas',
+    name: 'Retiros',
+    price: 'Desde $70 MXN',
+    description:
+      'Retiro obligatorio si traes producto en las uñas de otro salón.',
+    includes: ['Retiro de gel $70', 'Retiro de rubber $100', 'Retiro de acrílico o polygel $150'],
+  },
+  {
     id: 'soft-gel-coquette',
     category: 'unas',
     name: 'Soft Gel / Extensión Coquette',
@@ -161,8 +195,8 @@ export const SERVICES: ServiceItem[] = [
   {
     id: 'pestanas-clasicas',
     category: 'pestanas',
-    name: 'Extensiones Clásicas 1×1',
-    price: 'Cotizar',
+    name: 'Pestañas Clásicas 1×1',
+    price: '$400 MXN',
     duration: '90 min',
     description:
       'Efecto rímel limpio y natural para despertar arreglada todos los días sin esfuerzo.',
@@ -171,13 +205,45 @@ export const SERVICES: ServiceItem[] = [
   {
     id: 'pestanas-hibridas',
     category: 'pestanas',
-    name: 'Set Híbrido Glam',
-    price: 'Cotizar',
+    name: 'Volumen Híbrido con Fibras Tecnológicas',
+    price: '$500 MXN',
     duration: '105 min',
     description:
       'Balance perfecto entre densidad suave y textura aireada para brillar en posadas y eventos.',
     popular: true,
-    includes: ['Mezcla clásica + abanicos suaves', 'Mapeo cat-eye o doll-eye', 'Larga retención'],
+    includes: ['Clásicas + fibras tecnológicas', 'Mapeo cat-eye o doll-eye', 'Larga retención'],
+  },
+  {
+    id: 'volumen-tecnologico',
+    category: 'pestanas',
+    name: 'Volumen Tecnológico 2D / 3D',
+    price: 'Desde $600 MXN',
+    description: 'Mayor densidad con fibras tecnológicas para una mirada intensa y definida.',
+    includes: ['2D $600', '3D $700'],
+  },
+  {
+    id: 'volumen-hibrido-abanicos',
+    category: 'pestanas',
+    name: 'Volumen Híbrido con Abanicos',
+    price: '$750 MXN',
+    description: 'Mezcla de clásicas y abanicos para un look glam con textura y volumen.',
+    includes: ['Clásicas + abanicos', 'Mapeo según forma de ojo'],
+  },
+  {
+    id: 'volumen-abanicos-5d',
+    category: 'pestanas',
+    name: 'Volumen con Abanicos (5D)',
+    price: '$900 MXN',
+    description: 'Nuestro volumen más intenso: abanicos 5D para máxima densidad y dramatismo.',
+    includes: ['Abanicos 5D', 'Máxima densidad'],
+  },
+  {
+    id: 'retiro-pestanas',
+    category: 'pestanas',
+    name: 'Retiro de Pestañas',
+    price: '$70 MXN',
+    description: 'Obligatorio si traes extensiones de otro estudio. Análisis de ojos de cortesía ♡',
+    includes: ['Retiro seguro', 'Análisis de ojos (cortesía)'],
   },
   {
     id: 'lash-lifting',
@@ -393,6 +459,24 @@ export const OFFICIAL_BRAND_GALLERY = [
     title: 'Gel Manos + Pies $200',
     category: 'Combo',
     src: 'assets/brand/promo-gel-manos-pies.jpeg',
+  },
+  {
+    id: 'precios-unas',
+    title: 'Lista de Precios · Uñas',
+    category: 'Precios',
+    src: 'assets/brand/precios-unas.jpg',
+  },
+  {
+    id: 'precios-pestanas',
+    title: 'Lista de Precios · Pestañas',
+    category: 'Precios',
+    src: 'assets/brand/precios-pestanas.jpg',
+  },
+  {
+    id: 'politicas-estudio',
+    title: 'Nuestras Políticas',
+    category: 'Políticas',
+    src: 'assets/brand/politicas-estudio.jpg',
   },
 ];
 

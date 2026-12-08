@@ -541,10 +541,12 @@ export function App() {
                             Favorito
                           </span>
                         )}
-                        <span className="inline-flex items-center gap-1 text-xs text-[#8A5665]">
-                          <Clock className="h-3.5 w-3.5 text-[#E898AA]" />
-                          {srv.duration}
-                        </span>
+                        {srv.duration && (
+                          <span className="inline-flex items-center gap-1 text-xs text-[#8A5665]">
+                            <Clock className="h-3.5 w-3.5 text-[#E898AA]" />
+                            {srv.duration}
+                          </span>
+                        )}
                       </div>
                       <span className="font-[family-name:var(--font-display)] text-2xl font-bold text-[#B06776] sm:text-3xl">
                         {srv.price}
