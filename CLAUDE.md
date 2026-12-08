@@ -35,9 +35,9 @@ Ver detalle completo en `docs/BRAND_KIT.md` y análisis de mercado en `docs/TARG
   - Hot Pink / Magenta Accent: `#EC4899` / `#F472B6` (sombras luminosas, guantes editoriales y energía vibrante)
   - Champagne Gold: `#D4AF6A` (destellos ✦, acentos de inauguración y reflejos 3D)
 - **Tipografías (cargadas en `index.html`):**
-  - Display Serif: `Cormorant Garamond`
+  - Display Serif: `Bodoni Moda`
   - Script Coquette: `Great Vibes`
-  - UI / Cuerpo / Subtítulos tracked: `Plus Jakarta Sans`
+  - UI / Cuerpo / Subtítulos tracked: `Outfit`
 - **Eslogan principal:** *"Brilla suave. Brilla MINJIN."*
 - **Bio corta de Facebook (≤ 100 caracteres):**
   - `🎀 Estudio de uñas y pestañas en Cuernavaca ✨ Brilla suave, brilla MINJIN. Citas: 777 499 5211` (94 caracteres)
