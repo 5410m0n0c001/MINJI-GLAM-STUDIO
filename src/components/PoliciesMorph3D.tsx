@@ -130,6 +130,7 @@ const suave = (a: number, b: number, v: number) => {
   const t = clamp01((v - a) / (b - a));
   return t * t * (3 - 2 * t);
 };
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const rebote = (t: number) => {
   const c = 1.45;
   return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2);
@@ -949,10 +950,15 @@ function disposeObject3D(root: THREE.Object3D) {
 }
 
 // ============================================================================
-// Component
+// Component — Inverted Scroll-Travel 3D (modeled on abigail y jasiel/escena3d.js)
+// Policy cards sit naturally in alternating left/right document flow while the
+// 3D object travels downward across the full-viewport sticky stage, gliding
+// from side to side and morphing (shrink -> spin -> swap -> bounce) at each policy.
 // ============================================================================
 export function PoliciesMorph3D() {
   const sectionRef = useRef<HTMLElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
   const canvasHostRef = useRef<HTMLDivElement>(null);
   const cardRefs = useRef<(HTMLElement | null)[]>([]);
 
@@ -973,7 +979,7 @@ export function PoliciesMorph3D() {
     return () => mq.removeEventListener('change', onChange);
   }, []);
 
-  // Three.js scroll-morph scene (exact shrink/spin/rebote + GLSL sparkles technique from Haziel's invitation)
+  // Three.js traveling scroll-morph scene (full-viewport sticky canvas, DPR <= 1.5, IO pause)
   useEffect(() => {
     if (reducedMotion) return;
 
@@ -993,8 +999,8 @@ export function PoliciesMorph3D() {
       return;
     }
 
-    const isMobile = window.innerWidth < 1024;
-    let dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 1.5);
+    const isMobileNow = () => window.innerWidth < 1024;
+    let dpr = Math.min(window.devicePixelRatio || 1, isMobileNow() ? 1.25 : 1.5);
     renderer.setPixelRatio(dpr);
     renderer.toneMapping = THREE.NeutralToneMapping;
     renderer.toneMappingExposure = 1.08;
@@ -1020,7 +1026,7 @@ export function PoliciesMorph3D() {
     scene.add(keyLight, rimLight, goldFill);
 
     const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 40);
-    camera.position.set(0, 0.1, 4.35);
+    camera.position.set(0, 0, 4.65);
     camera.lookAt(0, 0, 0);
 
     // Build all 10 procedural sculpted 3D policy models
@@ -1028,8 +1034,8 @@ export function PoliciesMorph3D() {
     const modelsMap = buildPolicyModels(materials);
     const orderedModels = POLICIES.map((p) => modelsMap[p.id]);
 
-    // Orbiting brand sparkle particles (Minjin Rose #E898AA, Cotton Ribbon #F9B8CE, Champagne Gold #D4AF6A)
-    const particleCount = isMobile ? 140 : 260;
+    // Orbiting brand sparkle particles (travel with anchorGroup!)
+    const particleCount = isMobileNow() ? 120 : 220;
     const positions = new Float32Array(particleCount * 3);
     const phases = new Float32Array(particleCount);
     const sizes = new Float32Array(particleCount);
@@ -1048,7 +1054,6 @@ export function PoliciesMorph3D() {
       positions.set([Math.cos(th) * r, y, Math.sin(th) * r], i * 3);
       phases[i] = Math.random() * Math.PI * 2;
       sizes[i] = 0.55 + Math.random() * 1.45;
-      // Weighted towards Rose & Ribbon with crisp Gold sparkles
       const c = palette[i % 3 === 0 ? 2 : i % 2 === 0 ? 0 : 1];
       colors.set([c.r, c.g, c.b], i * 3);
     }
@@ -1079,7 +1084,6 @@ export function PoliciesMorph3D() {
         varying vec3 vColor;
         void main() {
           vec3 p = position;
-          // Gently swirl & flare particles during shape morph transitions
           float angle = uMorph * 1.45 + sin(uT * 0.6 + aPhase) * 0.08;
           float ca = cos(angle);
           float sa = sin(angle);
@@ -1115,7 +1119,7 @@ export function PoliciesMorph3D() {
     const sparkles = new THREE.Points(sparkGeo, sparkMat);
 
     // Subtle luxury rose-gold pedestal halo ring
-    const pedestalGeo = new THREE.TorusGeometry(0.95, 0.008, 12, 96);
+    const pedestalGeo = new THREE.TorusGeometry(0.92, 0.008, 12, 96);
     const pedestalRing = new THREE.Mesh(pedestalGeo, materials.gold);
     pedestalRing.rotation.x = Math.PI * 0.46;
     pedestalRing.position.y = -0.78;
@@ -1135,17 +1139,25 @@ export function PoliciesMorph3D() {
       pieceGroup.add(orderedModels[nextIdx]);
     };
 
-    // Resize handling
+    // World-space half-viewport extents (same camera projection technique as escena3d.js)
+    let halfHeight = 1.4;
+    let halfWidth = 2.0;
+
     const updateSize = () => {
-      const w = container.clientWidth || 320;
-      const h = container.clientHeight || 320;
+      const w = container.clientWidth || window.innerWidth;
+      const h = container.clientHeight || window.innerHeight;
       renderer.setSize(w, h, false);
       renderer.domElement.style.width = '100%';
       renderer.domElement.style.height = '100%';
       camera.aspect = w / h;
-      // Fit slightly wider on landscape vs mobile portrait
-      camera.position.z = w < 420 ? 3.9 : 4.25;
+      const dist = w < 1024 ? 5.15 : 4.65;
+      camera.position.set(0, 0, dist);
+      camera.lookAt(0, 0, 0);
       camera.updateProjectionMatrix();
+
+      const vfov = THREE.MathUtils.degToRad(camera.fov);
+      halfHeight = dist * Math.tan(vfov / 2);
+      halfWidth = halfHeight * camera.aspect;
     };
     updateSize();
 
@@ -1155,8 +1167,8 @@ export function PoliciesMorph3D() {
     });
     resizeObserver.observe(container);
 
-    // Scroll & Pointer state
-    let actualF = 1;
+    // Travel + morph state (x, y in half-viewport fractions; s scale; f morph visibility)
+    const actual = { x: 0, y: 0, s: 0.9, f: 1 };
     let tiltX = 0;
     let tiltY = 0;
     let targetTiltX = 0;
@@ -1166,7 +1178,7 @@ export function PoliciesMorph3D() {
     let elapsed = 0;
     let frameCounter = 0;
 
-    // Adaptive DPR quality safeguard (from escena3d.js)
+    // Adaptive DPR safeguard
     let samples = 0;
     let accumDt = 0;
     let downgraded = false;
@@ -1178,29 +1190,58 @@ export function PoliciesMorph3D() {
 
     const onPointerMove = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse') return;
-      targetTiltY = (e.clientX / window.innerWidth - 0.5) * 0.48;
-      targetTiltX = (e.clientY / window.innerHeight - 0.5) * 0.26;
+      targetTiltY = (e.clientX / window.innerWidth - 0.5) * 0.45;
+      targetTiltX = (e.clientY / window.innerHeight - 0.5) * 0.24;
     };
     window.addEventListener('pointermove', onPointerMove, { passive: true });
 
-    // Compute active policy & morph factor from policy card viewport centers
-    const computeScrollMorph = (): { targetIdx: number; targetF: number; closestIdx: number } => {
-      const vh = window.innerHeight || 800;
-      const anchorY = window.innerWidth < 1024 ? vh * 0.58 : vh * 0.5;
+    // Compute target 3D pose for policy index i (alternating right/left on desktop, center on mobile)
+    const getPolicyPose = (idx: number, cardCenterOffsetPx: number, vh: number) => {
+      const mobile = isMobileNow();
+      // Even policies have card on LEFT -> 3D object travels on RIGHT (+1); odd -> LEFT (-1)
+      const side = idx % 2 === 0 ? 1 : -1;
 
-      const centers: number[] = [];
+      // Measure content column width so object stays cleanly beside cards even on ultrawide displays
+      const vw = container.clientWidth || window.innerWidth;
+      const contentW = contentRef.current ? contentRef.current.clientWidth : Math.min(vw, 1152);
+      const desktopFracX = Math.min(0.56, (contentW * 0.27) / Math.max(vw * 0.5, 1));
+
+      // Subtle vertical travel tracking the card's vertical alignment in the sticky viewport
+      const normY = clamp(-cardCenterOffsetPx / (vh * 0.5), -0.42, 0.42) * 0.52;
+
+      if (mobile) {
+        return {
+          x: side * 0.08,
+          y: normY * 0.65,
+          s: 0.86,
+        };
+      }
+      return {
+        x: side * desktopFracX,
+        y: normY,
+        s: 0.96,
+      };
+    };
+
+    // Compute traveling target pose + morph factor from policy card positions
+    const computeTravelMorph = () => {
+      const stickyRect = container.getBoundingClientRect();
+      const vh = stickyRect.height || window.innerHeight || 800;
+      const anchorY = stickyRect.top + vh * 0.5;
+
+      const offsets: number[] = [];
       let closestIdx = 0;
       let minDist = Infinity;
 
       for (let i = 0; i < POLICIES.length; i++) {
         const el = cardRefs.current[i];
         if (!el) {
-          centers.push(i * 400);
+          offsets.push(i * 360);
           continue;
         }
         const rect = el.getBoundingClientRect();
         const c = rect.top + rect.height * 0.5 - anchorY;
-        centers.push(c);
+        offsets.push(c);
         const dist = Math.abs(c);
         if (dist < minDist) {
           minDist = dist;
@@ -1208,49 +1249,68 @@ export function PoliciesMorph3D() {
         }
       }
 
-      if (centers[0] >= 0) {
-        return { targetIdx: 0, targetF: 1, closestIdx: 0 };
+      if (offsets[0] >= 0) {
+        const pose0 = getPolicyPose(0, offsets[0], vh);
+        return { ...pose0, targetIdx: 0, targetF: 1, closestIdx: 0 };
       }
 
-      for (let i = 1; i < centers.length; i++) {
-        if (centers[i] > 0) {
-          const prevC = centers[i - 1];
-          const currC = centers[i];
+      for (let i = 1; i < offsets.length; i++) {
+        if (offsets[i] > 0) {
+          const prevC = offsets[i - 1];
+          const currC = offsets[i];
           const span = currC - prevC;
           const rawK = span > 0 ? clamp01((0 - prevC) / span) : 1;
-          const k = suave(0.18, 0.82, rawK); // rests on policy, then smoothly transforms
+          // Rests briefly beside the policy, then smoothly glides across to the next one
+          const k = suave(0.16, 0.84, rawK);
+
+          const prevPose = getPolicyPose(i - 1, prevC, vh);
+          const currPose = getPolicyPose(i, currC, vh);
+
+          // Gentle vertical arc while crossing between left & right columns
+          const travelArcY = Math.sin(k * Math.PI) * -0.07;
+
+          const x = lerp(prevPose.x, currPose.x, k);
+          const y = lerp(prevPose.y, currPose.y, k) + travelArcY;
+          const s = lerp(prevPose.s, currPose.s, k);
+
           const targetIdx = k < 0.5 ? i - 1 : i;
           const targetF = Math.abs(1 - 2 * k);
-          return { targetIdx, targetF, closestIdx };
+          return { x, y, s, targetIdx, targetF, closestIdx };
         }
       }
 
       const last = POLICIES.length - 1;
-      return { targetIdx: last, targetF: 1, closestIdx: last };
+      const lastPose = getPolicyPose(last, offsets[last], vh);
+      return { ...lastPose, targetIdx: last, targetF: 1, closestIdx: last };
     };
 
     const renderFrame = (dt: number) => {
       elapsed += dt;
-      const smooth = dt === 0 ? 1 : 1 - Math.exp(-dt * 7.2);
+      const smoothPos = dt === 0 ? 1 : 1 - Math.exp(-dt * 6.2);
+      const smoothMorph = dt === 0 ? 1 : 1 - Math.exp(-dt * 7.5);
 
-      const { targetIdx, targetF: rawTargetF, closestIdx } = computeScrollMorph();
+      const dest = computeTravelMorph();
 
-      if (closestIdx !== lastReportedIdx) {
-        lastReportedIdx = closestIdx;
-        setActiveIndex(closestIdx);
+      if (dest.closestIdx !== lastReportedIdx) {
+        lastReportedIdx = dest.closestIdx;
+        setActiveIndex(dest.closestIdx);
       }
 
-      let targetF = rawTargetF;
+      let targetF = dest.targetF;
       // If destination model changed (even on fast scroll), shrink current first then swap
-      if (targetIdx !== currentModelIdx) {
+      if (dest.targetIdx !== currentModelIdx) {
         targetF = 0;
-        if (actualF < 0.05 || dt === 0) {
-          swapToModel(targetIdx);
+        if (actual.f < 0.05 || dt === 0) {
+          swapToModel(dest.targetIdx);
         }
       }
 
-      actualF += (targetF - actualF) * smooth;
-      const f = clamp01(actualF);
+      actual.x += (dest.x - actual.x) * smoothPos;
+      actual.y += (dest.y - actual.y) * smoothPos;
+      actual.s += (dest.s - actual.s) * smoothPos;
+      actual.f += (targetF - actual.f) * smoothMorph;
+
+      const f = clamp01(actual.f);
       const morphIntensity = 1 - f;
 
       tiltX += (targetTiltX - tiltX) * (dt === 0 ? 1 : 1 - Math.exp(-dt * 4));
@@ -1259,13 +1319,17 @@ export function PoliciesMorph3D() {
       const activeModel = orderedModels[currentModelIdx];
       const oscillates = Boolean(activeModel.userData.oscila);
 
-      const baseSpin = elapsed * 0.42 + window.scrollY * 0.00075;
+      const baseSpin = elapsed * 0.42 + window.scrollY * 0.0011;
       const swapSpin = morphIntensity * 2.85;
-      const rotY = (oscillates ? Math.sin(baseSpin * 0.95) * 0.48 : baseSpin) + tiltY + swapSpin;
+      const rotY = (oscillates ? Math.sin(baseSpin * 0.95) * 0.5 : baseSpin) + tiltY + swapSpin;
 
       pieceGroup.rotation.set(tiltX, rotY, Math.sin(elapsed * 0.65) * 0.035);
       pieceGroup.position.y = Math.sin(elapsed * 1.25) * 0.055;
       pieceGroup.scale.setScalar(Math.max(0.0001, rebote(f)));
+
+      // Move entire 3D anchor (sculpture + orbiting sparkles + pedestal halo) across the viewport
+      anchorGroup.position.set(actual.x * halfWidth, actual.y * halfHeight, 0);
+      anchorGroup.scale.setScalar(actual.s);
 
       sparkles.rotation.y = -elapsed * 0.14;
       pedestalRing.rotation.z = elapsed * 0.22;
@@ -1340,7 +1404,7 @@ export function PoliciesMorph3D() {
         if (visible) startLoop();
         else stopLoop();
       },
-      { rootMargin: '120px 0px 120px 0px', threshold: 0.01 }
+      { rootMargin: '140px 0px 140px 0px', threshold: 0.01 }
     );
     io.observe(section);
 
@@ -1396,29 +1460,29 @@ export function PoliciesMorph3D() {
         className="pointer-events-none absolute right-1/5 bottom-40 h-96 w-96 rounded-full bg-[#D4AF6A]/14 blur-[130px]"
       />
 
-      <div className="relative z-10 mx-auto max-w-7xl px-5 sm:px-8">
-        {/* Section Header */}
-        <div className="mx-auto max-w-3xl text-center">
-          <span className="inline-flex items-center gap-2 rounded-full border border-[#F9B8CE]/30 bg-white/5 px-4 py-1.5 text-xs font-semibold tracking-[0.24em] text-[#F9B8CE] uppercase">
-            <Sparkles className="h-3.5 w-3.5 text-[#D4AF6A]" />
-            Cuidado & Transparencia · MINJIN
-          </span>
+      {/* Section Header */}
+      <div className="relative z-10 mx-auto max-w-3xl px-5 text-center sm:px-8">
+        <span className="inline-flex items-center gap-2 rounded-full border border-[#F9B8CE]/30 bg-white/5 px-4 py-1.5 text-xs font-semibold tracking-[0.24em] text-[#F9B8CE] uppercase">
+          <Sparkles className="h-3.5 w-3.5 text-[#D4AF6A]" />
+          Cuidado & Transparencia · MINJIN
+        </span>
 
-          <h2 className="mt-5 font-[family-name:var(--font-display)] text-4xl font-semibold tracking-tight text-[#FDF9F8] sm:text-6xl">
-            Nuestras Políticas ♡
-          </h2>
+        <h2 className="mt-5 font-[family-name:var(--font-display)] text-4xl font-semibold tracking-tight text-[#FDF9F8] sm:text-6xl">
+          Nuestras Políticas ♡
+        </h2>
 
-          <p className="mx-auto mt-4 max-w-2xl font-[family-name:var(--font-sans)] text-sm leading-relaxed text-[#FDE4EA]/80 sm:text-base">
-            Para brindarte la mejor experiencia, te compartimos nuestras políticas. ¡Gracias por tu
-            comprensión!
-          </p>
-        </div>
+        <p className="mx-auto mt-4 max-w-2xl font-[family-name:var(--font-sans)] text-sm leading-relaxed text-[#FDE4EA]/80 sm:text-base">
+          Para brindarte la mejor experiencia, te compartimos nuestras políticas. ¡Gracias por tu
+          comprensión!
+        </p>
+      </div>
 
-        {/* ================================================================
-            REDUCED MOTION MODE — Static icons grid without 3D morph
-           ================================================================ */}
-        {reducedMotion ? (
-          <div className="mt-14 grid gap-6 sm:grid-cols-2">
+      {/* ================================================================
+          REDUCED MOTION MODE — Static icons grid without 3D travel/morph
+         ================================================================ */}
+      {reducedMotion ? (
+        <div className="relative z-10 mx-auto mt-14 max-w-6xl px-5 sm:px-8">
+          <div className="grid gap-6 sm:grid-cols-2">
             {POLICIES.map((policy) => {
               const Icon = policy.StaticIcon;
               return (
@@ -1446,167 +1510,167 @@ export function PoliciesMorph3D() {
               );
             })}
           </div>
-        ) : (
-          /* ================================================================
-             INTERACTIVE SCROLL-MORPH 3D LAYOUT (≈ 10 screens)
-             Sticky 3D Stage on left (top & compact on mobile) + Policies on right
-             ================================================================ */
-          <div className="mt-14 grid items-start gap-8 lg:mt-20 lg:grid-cols-12 lg:gap-12">
-            {/* STICKY 3D STAGE */}
-            <div className="sticky top-18 z-20 lg:top-24 lg:col-span-5">
-              <div className="glass-velvet relative overflow-hidden rounded-[2rem] border-[#F9B8CE]/25 p-3 shadow-[0_28px_70px_-20px_rgba(0,0,0,0.65)] lg:p-4">
-                {/* 3D Canvas Viewport */}
-                <div className="relative h-[220px] w-full overflow-hidden rounded-[1.5rem] bg-[radial-gradient(circle_at_50%_42%,rgba(232,152,170,0.22),rgba(37,13,21,0.95)_75%)] sm:h-[260px] lg:h-[calc(100vh-14rem)] lg:min-h-[440px] lg:max-h-[600px]">
-                  <div ref={canvasHostRef} className="h-full w-full" />
+        </div>
+      ) : (
+        /* ================================================================
+           TRAVELING 3D STAGE OVER NATURAL ALTERNATING POLICY CARDS
+           - Sticky full-viewport 3D canvas rides through the entire track
+           - 3D object travels downward from side to side accompanying each card
+           - Cards stay in place inside normal document flow (alternating left/right)
+           ================================================================ */
+        <div ref={trackRef} className="relative mt-12 sm:mt-16">
+          {/* Full-viewport Sticky 3D Canvas Layer (behind cards on mobile, beside cards on desktop) */}
+          <div className="pointer-events-none sticky top-0 z-[1] h-screen w-full overflow-hidden">
+            <div ref={canvasHostRef} aria-hidden="true" className="h-full w-full" />
 
-                  {/* Graceful fallback if WebGL is unavailable */}
-                  {!webglReady && (
-                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-center">
-                      <div className="flex h-20 w-20 items-center justify-center rounded-full border border-[#D4AF6A]/50 bg-[#3E1824]/80">
-                        <ActiveStaticIcon className="h-9 w-9 text-[#D4AF6A]" />
-                      </div>
-                      <span className="text-xs font-medium tracking-widest text-[#F9B8CE] uppercase">
-                        {activePolicy.iconLabel}
-                      </span>
-                    </div>
-                  )}
-
-                  {/* Top HUD: Active Counter & Tag */}
-                  <div className="pointer-events-none absolute top-3 right-3 left-3 flex items-center justify-between gap-2 sm:top-4 sm:right-4 sm:left-4">
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#D4AF6A]/40 bg-[#250D15]/75 px-3 py-1 text-[11px] font-semibold tracking-[0.2em] text-[#D4AF6A] uppercase backdrop-blur-md">
-                      <span>{activePolicy.number}</span>
-                      <span className="text-[#F9B8CE]/50">/</span>
-                      <span className="text-[#FDE4EA]/70">10</span>
-                    </span>
-
-                    <span className="truncate rounded-full border border-[#F9B8CE]/25 bg-[#250D15]/75 px-3 py-1 text-[10px] font-semibold tracking-[0.18em] text-[#F9B8CE] uppercase backdrop-blur-md">
-                      {activePolicy.iconLabel}
-                    </span>
+            {/* Graceful fallback if WebGL is unavailable */}
+            {!webglReady && (
+              <div className="absolute inset-0 flex items-center justify-center">
+                <div className="flex flex-col items-center gap-3 rounded-3xl border border-[#D4AF6A]/35 bg-[#250D15]/75 px-6 py-5 text-center backdrop-blur-md">
+                  <div className="flex h-16 w-16 items-center justify-center rounded-full border border-[#D4AF6A]/50 bg-[#3E1824]/85">
+                    <ActiveStaticIcon className="h-8 w-8 text-[#D4AF6A]" />
                   </div>
+                  <span className="text-xs font-medium tracking-widest text-[#F9B8CE] uppercase">
+                    {activePolicy.iconLabel}
+                  </span>
+                </div>
+              </div>
+            )}
 
-                  {/* Bottom HUD: Interactive Policy Progress Dots */}
-                  <div className="absolute right-3 bottom-3 left-3 flex items-center justify-center gap-1.5 sm:bottom-4">
-                    {POLICIES.map((p, idx) => {
-                      const isCurrent = idx === activeIndex;
-                      return (
-                        <button
-                          key={p.id}
-                          type="button"
-                          onClick={() => scrollToPolicy(idx)}
-                          aria-label={`Ir a política ${p.number}: ${p.tag}`}
-                          className={`h-2 rounded-full transition-all duration-300 ${
-                            isCurrent
-                              ? 'w-7 bg-gradient-to-r from-[#E898AA] via-[#F9B8CE] to-[#D4AF6A] shadow-[0_0_12px_rgba(212,175,106,0.85)]'
-                              : 'w-2 bg-[#F9B8CE]/30 hover:bg-[#F9B8CE]/65'
-                          }`}
-                        />
-                      );
-                    })}
-                  </div>
+            {/* Subtle Floating Progress Indicator (bottom-left so it never collides with WhatsApp FAB) */}
+            <div className="pointer-events-none absolute right-4 bottom-6 left-4 flex items-center justify-center sm:right-auto sm:left-6 sm:justify-start">
+              <div className="pointer-events-auto inline-flex items-center gap-3 rounded-full border border-[#F9B8CE]/25 bg-[#250D15]/82 px-3.5 py-2 shadow-[0_12px_32px_-8px_rgba(0,0,0,0.65)] backdrop-blur-md">
+                <span className="text-[11px] font-semibold tracking-[0.18em] text-[#D4AF6A] uppercase">
+                  {activePolicy.number}
+                  <span className="text-[#F9B8CE]/45">/10</span>
+                </span>
+                <div className="flex items-center gap-1.5">
+                  {POLICIES.map((p, idx) => {
+                    const isCurrent = idx === activeIndex;
+                    return (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onClick={() => scrollToPolicy(idx)}
+                        aria-label={`Ir a política ${p.number}: ${p.tag}`}
+                        className={`h-1.5 rounded-full transition-all duration-300 ${
+                          isCurrent
+                            ? 'w-5 bg-gradient-to-r from-[#E898AA] via-[#F9B8CE] to-[#D4AF6A]'
+                            : 'w-1.5 bg-[#F9B8CE]/30 hover:bg-[#F9B8CE]/70'
+                        }`}
+                      />
+                    );
+                  })}
                 </div>
               </div>
             </div>
+          </div>
 
-            {/* SCROLLING POLICIES COLUMN (≈ 10 viewports) */}
-            <div className="flex flex-col lg:col-span-7">
-              {POLICIES.map((policy, idx) => {
-                const isActive = idx === activeIndex;
-                const Icon = policy.StaticIcon;
+          {/* Policy Cards in Natural Document Flow (pulled up over the sticky canvas) */}
+          <div
+            ref={contentRef}
+            className="relative z-10 mx-auto -mt-[86vh] max-w-6xl space-y-24 px-5 pb-20 sm:space-y-32 sm:px-8 lg:-mt-[82vh] lg:space-y-40 lg:pb-28"
+          >
+            {POLICIES.map((policy, idx) => {
+              const isActive = idx === activeIndex;
+              const isLeftCard = idx % 2 === 0;
+              const Icon = policy.StaticIcon;
 
-                return (
-                  <div
-                    key={policy.id}
-                    ref={(el) => {
-                      cardRefs.current[idx] = el;
-                    }}
-                    className="flex min-h-[68vh] items-center py-6 sm:min-h-[76vh] lg:min-h-[86vh]"
+              return (
+                <div
+                  key={policy.id}
+                  ref={(el) => {
+                    cardRefs.current[idx] = el;
+                  }}
+                  className={`flex items-center ${
+                    isLeftCard ? 'lg:justify-start' : 'lg:justify-end'
+                  }`}
+                >
+                  <motion.article
+                    initial={{ opacity: 0, x: isLeftCard ? -32 : 32, y: 16 }}
+                    whileInView={{ opacity: 1, x: 0, y: 0 }}
+                    viewport={{ once: true, amount: 0.35 }}
+                    transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+                    className={`w-full rounded-[2rem] border p-6 backdrop-blur-md transition-all duration-500 sm:p-9 lg:w-[47%] ${
+                      isActive
+                        ? 'border-[#D4AF6A]/60 bg-[#2A0E19]/84 shadow-[0_28px_70px_-18px_rgba(232,152,170,0.34)]'
+                        : 'border-[#F9B8CE]/20 bg-[#250D15]/74 opacity-85 hover:opacity-100'
+                    }`}
                   >
-                    <motion.article
-                      initial={{ opacity: 0.35, y: 36 }}
-                      whileInView={{ opacity: 1, y: 0 }}
-                      viewport={{ once: false, amount: 0.35 }}
-                      transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-                      className={`w-full rounded-[2rem] border p-7 transition-all duration-500 sm:p-10 ${
-                        isActive
-                          ? 'glass-velvet border-[#D4AF6A]/55 bg-[#3A1623]/78 shadow-[0_28px_70px_-18px_rgba(232,152,170,0.38)]'
-                          : 'border-[#F9B8CE]/15 bg-[#2B101A]/45 opacity-60'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-4">
-                        <div className="flex items-baseline gap-4">
-                          <span className="font-[family-name:var(--font-display)] text-5xl leading-none font-semibold tracking-tight text-[#D4AF6A] sm:text-6xl lg:text-7xl">
-                            {policy.number}
-                          </span>
-                          <span className="rounded-full border border-[#F9B8CE]/30 bg-[#E898AA]/12 px-3.5 py-1 text-[11px] font-semibold tracking-[0.2em] text-[#F9B8CE] uppercase">
-                            {policy.tag}
-                          </span>
-                        </div>
-
-                        <span
-                          aria-hidden="true"
-                          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border transition-colors duration-300 ${
-                            isActive
-                              ? 'border-[#D4AF6A]/60 bg-[#D4AF6A]/15 text-[#D4AF6A]'
-                              : 'border-white/10 bg-white/5 text-[#F9B8CE]/60'
-                          }`}
-                        >
-                          <Icon className="h-5 w-5" />
+                    <div className="flex items-center justify-between gap-4">
+                      <div className="flex flex-wrap items-baseline gap-3">
+                        <span className="font-[family-name:var(--font-display)] text-4xl leading-none font-semibold tracking-tight text-[#D4AF6A] sm:text-5xl lg:text-6xl">
+                          {policy.number}
+                        </span>
+                        <span className="rounded-full border border-[#F9B8CE]/30 bg-[#E898AA]/14 px-3 py-1 text-[10px] font-semibold tracking-[0.2em] text-[#F9B8CE] uppercase sm:text-[11px]">
+                          {policy.tag}
                         </span>
                       </div>
 
-                      <div
+                      <span
                         aria-hidden="true"
-                        className="my-6 h-px w-full bg-gradient-to-r from-[#D4AF6A]/50 via-[#E898AA]/35 to-transparent"
-                      />
+                        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border transition-colors duration-300 sm:h-11 sm:w-11 ${
+                          isActive
+                            ? 'border-[#D4AF6A]/60 bg-[#D4AF6A]/15 text-[#D4AF6A]'
+                            : 'border-white/15 bg-white/5 text-[#F9B8CE]/70'
+                        }`}
+                      >
+                        <Icon className="h-5 w-5" />
+                      </span>
+                    </div>
 
-                      <p className="font-[family-name:var(--font-sans)] text-xl leading-relaxed font-normal text-[#FDF9F8] sm:text-2xl lg:text-[1.65rem] lg:leading-[1.45]">
-                        {policy.text}
-                      </p>
+                    <div
+                      aria-hidden="true"
+                      className="my-5 h-px w-full bg-gradient-to-r from-[#D4AF6A]/50 via-[#E898AA]/35 to-transparent"
+                    />
 
-                      <div className="mt-6 flex items-center justify-between text-xs text-[#FDE4EA]/60">
-                        <span className="inline-flex items-center gap-1.5">
-                          <Heart className="h-3.5 w-3.5 fill-[#E898AA]/70 text-[#E898AA]" />
-                          Política {idx + 1} de {POLICIES.length}
+                    <p className="font-[family-name:var(--font-sans)] text-lg leading-relaxed font-normal text-[#FDF9F8] sm:text-xl lg:text-[1.45rem] lg:leading-[1.48]">
+                      {policy.text}
+                    </p>
+
+                    <div className="mt-5 flex items-center justify-between text-xs text-[#FDE4EA]/70">
+                      <span className="inline-flex items-center gap-1.5">
+                        <Heart className="h-3.5 w-3.5 fill-[#E898AA]/75 text-[#E898AA]" />
+                        {policy.iconLabel}
+                      </span>
+                      {idx < POLICIES.length - 1 ? (
+                        <button
+                          type="button"
+                          onClick={() => scrollToPolicy(idx + 1)}
+                          className="font-semibold tracking-wider text-[#D4AF6A] uppercase transition hover:text-[#F9B8CE]"
+                        >
+                          Siguiente ↓
+                        </button>
+                      ) : (
+                        <span className="font-semibold tracking-wider text-[#D4AF6A] uppercase">
+                          MINJIN Glam Studio ✦
                         </span>
-                        {idx < POLICIES.length - 1 ? (
-                          <button
-                            type="button"
-                            onClick={() => scrollToPolicy(idx + 1)}
-                            className="font-semibold tracking-wider text-[#D4AF6A] uppercase transition hover:text-[#F9B8CE]"
-                          >
-                            Siguiente ↓
-                          </button>
-                        ) : (
-                          <span className="font-semibold tracking-wider text-[#D4AF6A] uppercase">
-                            MINJIN Glam Studio ✦
-                          </span>
-                        )}
-                      </div>
-                    </motion.article>
-                  </div>
-                );
-              })}
-            </div>
+                      )}
+                    </div>
+                  </motion.article>
+                </div>
+              );
+            })}
           </div>
-        )}
+        </div>
+      )}
 
-        {/* Section Closing Banner */}
-        <motion.div
-          initial={reducedMotion ? false : { opacity: 0, y: 24 }}
-          whileInView={reducedMotion ? undefined : { opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.4 }}
-          transition={{ duration: 0.65 }}
-          className="mt-16 text-center sm:mt-24"
-        >
-          <div className="mx-auto inline-flex flex-col items-center rounded-[2rem] border border-[#D4AF6A]/40 bg-gradient-to-r from-[#381422]/85 via-[#471A2B]/85 to-[#381422]/85 px-8 py-6 shadow-[0_20px_60px_-20px_rgba(212,175,106,0.35)] backdrop-blur-md sm:px-12 sm:py-8">
-            <span className="mb-2 h-px w-20 bg-gradient-to-r from-transparent via-[#D4AF6A] to-transparent" />
-            <p className="font-[family-name:var(--font-display)] text-2xl font-medium tracking-wide text-[#FDF9F8] sm:text-3xl lg:text-4xl">
-              ♡ Gracias por ser parte de MINJIN ♡
-            </p>
-            <span className="mt-3 h-px w-20 bg-gradient-to-r from-transparent via-[#E898AA] to-transparent" />
-          </div>
-        </motion.div>
-      </div>
+      {/* Section Closing Banner */}
+      <motion.div
+        initial={reducedMotion ? false : { opacity: 0, y: 24 }}
+        whileInView={reducedMotion ? undefined : { opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.4 }}
+        transition={{ duration: 0.65 }}
+        className="relative z-10 mx-auto mt-12 max-w-6xl px-5 text-center sm:mt-16 sm:px-8"
+      >
+        <div className="mx-auto inline-flex flex-col items-center rounded-[2rem] border border-[#D4AF6A]/40 bg-gradient-to-r from-[#381422]/85 via-[#471A2B]/85 to-[#381422]/85 px-8 py-6 shadow-[0_20px_60px_-20px_rgba(212,175,106,0.35)] backdrop-blur-md sm:px-12 sm:py-8">
+          <span className="mb-2 h-px w-20 bg-gradient-to-r from-transparent via-[#D4AF6A] to-transparent" />
+          <p className="font-[family-name:var(--font-display)] text-2xl font-medium tracking-wide text-[#FDF9F8] sm:text-3xl lg:text-4xl">
+            ♡ Gracias por ser parte de MINJIN ♡
+          </p>
+          <span className="mt-3 h-px w-20 bg-gradient-to-r from-transparent via-[#E898AA] to-transparent" />
+        </div>
+      </motion.div>
     </section>
   );
 }

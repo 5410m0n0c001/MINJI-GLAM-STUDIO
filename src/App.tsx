@@ -18,7 +18,7 @@ import {
   Star,
 } from 'lucide-react';
 import { HeroScene3D } from './components/HeroScene3D';
-import { GlamLab3D } from './components/GlamLab3D';
+import { ScrollHand } from './components/ScrollHand';
 import { TiltCard } from './components/TiltCard';
 import { MagneticButton } from './components/MagneticButton';
 import { BeforeAfterSlider } from './components/BeforeAfterSlider';
@@ -116,6 +116,7 @@ export function App() {
       <Preloader />
       <CustomCursor />
       <Navbar onOpenBooking={openBooking} />
+      <ScrollHand />
 
       {/* ============================================================
           1. HERO SECTION — 3D WebGL Disco Star + Kinetic Typography
@@ -198,9 +199,9 @@ export function App() {
                 Agenda tu cita Diciembre ♡
               </MagneticButton>
 
-              <MagneticButton variant="secondary" href="#lab-3d">
+              <MagneticButton variant="secondary" href="#servicios">
                 <Sparkles className="h-4 w-4 text-[#D4AF6A]" />
-                Explorar Acabados 3D
+                Ver Servicios y Precios
               </MagneticButton>
             </motion.div>
 
@@ -437,11 +438,6 @@ export function App() {
           3.5 SCROLL-DRIVEN PINK GLOVES & "¡ESTAMOS ABIERTOS!" SHOWCASE
          ============================================================ */}
       <ScrollGloveShowcase onOpenBooking={openBooking} />
-
-      {/* ============================================================
-          4. 3D INTERACTIVE GLAM FINISH LAB (#10, #169, #172)
-         ============================================================ */}
-      <GlamLab3D onSelectFinishForBooking={(finish) => openBooking(finish)} />
 
       {/* ============================================================
           5. MENÚ DE SERVICIOS — Morphing Shared-Element Tabs (#98, #106)
@@ -865,7 +861,7 @@ export function App() {
       {/* ============================================================
           9. FOOTER EDITORIAL
          ============================================================ */}
-      <footer className="relative border-t border-[#E898AA]/30 bg-[#260E16] py-16 text-[#FDE4EA]">
+      <footer id="footer" className="relative border-t border-[#E898AA]/30 bg-[#260E16] py-16 text-[#FDE4EA]">
         <div className="mx-auto max-w-7xl px-5 sm:px-8">
           <div className="grid gap-10 md:grid-cols-3 md:items-center">
             <div>
@@ -881,8 +877,8 @@ export function App() {
               <a href="#promociones" className="hover:text-[#F9B8CE]">
                 Promos
               </a>
-              <a href="#lab-3d" className="hover:text-[#F9B8CE]">
-                Lab 3D
+              <a href="#politicas" className="hover:text-[#F9B8CE]">
+                Políticas
               </a>
               <a href="#servicios" className="hover:text-[#F9B8CE]">
                 Servicios

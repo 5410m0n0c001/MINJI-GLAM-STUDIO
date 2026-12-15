@@ -40,7 +40,7 @@ export function BeforeAfterSlider({
       ref={containerRef}
       role="slider"
       tabIndex={0}
-      aria-label="Comparador interactivo de acabados de uñas"
+      aria-label="Comparador de acabados de uñas"
       aria-valuemin={8}
       aria-valuemax={92}
       aria-valuenow={Math.round(percent)}
