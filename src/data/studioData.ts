@@ -47,7 +47,11 @@ export const STUDIO_INFO = {
   // Número oficial de WhatsApp de MINJIN GLAM STUDIO (Cuernavaca, Morelos)
   whatsappNumber: '527774995211',
   whatsappDisplay: '+52 777 499 5211',
-  instagramHandle: '@minjinglamstudio',
+  instagramHandle: '@glaminjin',
+  instagramUrl: 'https://www.instagram.com/glaminjin/',
+  facebookUrl: 'https://www.facebook.com/profile.php?id=61597013198466',
+  email: 'glaminjin@gmail.com',
+  siteUrl: 'https://5410m0n0c001.github.io/MINJI-GLAM-STUDIO/',
   tiktokHandle: '@minjinglamstudio',
   mapsUrl: 'https://maps.app.goo.gl/8c5GhAJMgt3EdBp6A',
   coordinates: {

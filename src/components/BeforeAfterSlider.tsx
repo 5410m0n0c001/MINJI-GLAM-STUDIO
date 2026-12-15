@@ -25,13 +25,25 @@ export function BeforeAfterSlider({
     setPercent(Math.max(8, Math.min(92, next)));
   };
 
+  // Punto de inicio del toque: el comparador solo responde a arrastres más horizontales que verticales
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    // Con el dedo no se mueve al tocar: así un deslizamiento vertical sigue bajando la página
+    if (e.pointerType === 'touch') {
+      touchStartRef.current = { x: e.clientX, y: e.clientY };
+      return;
+    }
     e.currentTarget.setPointerCapture(e.pointerId);
     updateFromClientX(e.clientX);
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.buttons !== 1 && e.pointerType === 'mouse') return;
+    if (e.pointerType === 'touch') {
+      const start = touchStartRef.current;
+      if (!start || Math.abs(e.clientX - start.x) < Math.abs(e.clientY - start.y)) return;
+    }
     updateFromClientX(e.clientX);
   };
 
@@ -50,7 +62,7 @@ export function BeforeAfterSlider({
       }}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
-      className="group relative aspect-[4/5] w-full cursor-ew-resize touch-none select-none overflow-hidden rounded-[2rem] border border-[#E898AA]/35 bg-[#FDE4EA] shadow-[0_24px_60px_-24px_rgba(176,103,118,0.4)]"
+      className="group relative aspect-[4/5] w-full cursor-ew-resize touch-pan-y select-none overflow-hidden rounded-[2rem] border border-[#E898AA]/35 bg-[#FDE4EA] shadow-[0_24px_60px_-24px_rgba(176,103,118,0.4)]"
     >
       {/* Base Right Image */}
       <img

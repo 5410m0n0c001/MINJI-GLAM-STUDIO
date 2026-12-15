@@ -1571,7 +1571,7 @@ export function PoliciesMorph3D() {
           {/* Policy Cards in Natural Document Flow (pulled up over the sticky canvas) */}
           <div
             ref={contentRef}
-            className="relative z-10 mx-auto -mt-[86vh] max-w-6xl space-y-24 px-5 pb-20 sm:space-y-32 sm:px-8 lg:-mt-[82vh] lg:space-y-40 lg:pb-28"
+            className="relative z-10 mx-auto -mt-[52vh] max-w-6xl space-y-24 px-5 pb-20 sm:space-y-32 sm:px-8 lg:-mt-[82vh] lg:space-y-40 lg:pb-28"
           >
             {POLICIES.map((policy, idx) => {
               const isActive = idx === activeIndex;

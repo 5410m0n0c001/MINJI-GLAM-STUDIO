@@ -11,6 +11,7 @@ interface YTPlayer {
   unMute(): void;
   setVolume(v: number): void;
   playVideo(): void;
+  getPlayerState(): number;
 }
 declare global {
   interface Window {
@@ -47,6 +48,9 @@ export function InaugurationVideo() {
   const userChoseRef = useRef(false);
   const soundRequestedRef = useRef(false);
   const [muted, setMuted] = useState(true);
+  // En móvil (sobre todo iPhone) el navegador puede rechazar el sonido activado desde la página:
+  // entonces el video se vuelve tocable para que el toque llegue directo al reproductor de YouTube.
+  const [needsTap, setNeedsTap] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -66,29 +70,54 @@ export function InaugurationVideo() {
         },
         events: {
           onReady: (e: { target: YTPlayer }) => {
-            if (soundRequestedRef.current && !userChoseRef.current) {
-              e.target.unMute();
-              e.target.setVolume(80);
-              setMuted(false);
-            } else {
-              e.target.mute();
-            }
+            e.target.mute();
             e.target.playVideo();
+            if (soundRequestedRef.current && !userChoseRef.current) trySound(e.target);
           },
         },
       });
     });
+
+    const trySound = (p: YTPlayer) => {
+      p.unMute();
+      p.setVolume(80);
+      p.playVideo();
+      setMuted(false);
+      window.setTimeout(() => {
+        const blocked = p.isMuted() || p.getPlayerState() !== 1;
+        if (blocked) {
+          setMuted(true);
+          setNeedsTap(true);
+        }
+      }, 900);
+    };
 
     const enableSound = (e: Event) => {
       if (userChoseRef.current || buttonRef.current?.contains(e.target as Node)) return;
       soundRequestedRef.current = true;
       const p = playerRef.current;
       if (!p) return; // si el reproductor aún carga, onReady activa el sonido
-      p.unMute();
-      p.setVolume(80);
-      setMuted(false);
+      trySound(p);
       removeListeners();
     };
+    // Un toque dentro del iframe le da el foco (la ventana pierde el foco): en ese instante el
+    // reproductor ya tiene la activación del usuario y sí acepta reanudar con sonido.
+    const onIframeTap = () => {
+      const p = playerRef.current;
+      if (!p || !(document.activeElement instanceof HTMLIFrameElement)) return;
+      if (userChoseRef.current) return;
+      p.unMute();
+      p.setVolume(80);
+      p.playVideo();
+      window.setTimeout(() => {
+        if (!p.isMuted()) {
+          setMuted(false);
+          setNeedsTap(false);
+        }
+      }, 600);
+    };
+    window.addEventListener('blur', onIframeTap);
+
     const events = ['pointerdown', 'keydown', 'touchstart'] as const;
     const removeListeners = () => events.forEach((ev) => window.removeEventListener(ev, enableSound));
     events.forEach((ev) => window.addEventListener(ev, enableSound, { passive: true }));
@@ -96,6 +125,7 @@ export function InaugurationVideo() {
     return () => {
       cancelled = true;
       removeListeners();
+      window.removeEventListener('blur', onIframeTap);
     };
   }, []);
 
@@ -136,10 +166,17 @@ export function InaugurationVideo() {
         <div className="relative overflow-hidden rounded-[2rem] border-4 border-white bg-[#250D15] shadow-[0_28px_70px_-20px_rgba(176,103,118,0.55)]">
           <div className="relative aspect-video w-full">
             {/* El iframe se monta aquí; se escala un poco para ocultar la interfaz de YouTube */}
-            <div className="pointer-events-none absolute inset-0 scale-[1.02]">
+            <div className={`${needsTap ? 'pointer-events-auto' : 'pointer-events-none'} absolute inset-0 scale-[1.02]`}>
               <div ref={hostRef} className="h-full w-full [&>iframe]:h-full [&>iframe]:w-full" />
             </div>
           </div>
+          {needsTap && muted && (
+            <div className="pointer-events-none absolute inset-x-0 top-4 flex justify-center">
+              <span className="rounded-full bg-black/55 px-4 py-2 text-xs font-semibold text-white">
+                Toca el video para escuchar ♡
+              </span>
+            </div>
+          )}
           <button
             ref={buttonRef}
             type="button"

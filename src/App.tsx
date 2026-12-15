@@ -13,6 +13,7 @@ import {
   ChevronDown,
   MessageCircleHeart,
   Instagram,
+  Facebook,
   CheckCircle2,
   X,
   Star,
@@ -30,6 +31,7 @@ import { ScrollGloveShowcase } from './components/ScrollGloveShowcase';
 import { EditorialLookbook } from './components/EditorialLookbook';
 import { ManicureExploded } from './components/ManicureExploded';
 import { PoliciesMorph3D } from './components/PoliciesMorph3D';
+import { FloatingActions } from './components/FloatingActions';
 import {
   FAQ_ITEMS,
   PROMO_ITEMS,
@@ -907,14 +909,24 @@ export function App() {
               >
                 <MapPin className="h-4 w-4" />
               </a>
-              <button
-                type="button"
-                onClick={() => openBooking('Contacto desde Instagram / Web')}
-                aria-label="Instagram y Citas"
+              <a
+                href={STUDIO_INFO.instagramUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Instagram de MINJIN"
                 className="flex h-10 w-10 items-center justify-center rounded-full border border-[#F9B8CE]/30 bg-white/5 text-[#F9B8CE] transition hover:bg-[#B06776] hover:text-white"
               >
                 <Instagram className="h-4 w-4" />
-              </button>
+              </a>
+              <a
+                href={STUDIO_INFO.facebookUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Facebook de MINJIN"
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-[#F9B8CE]/30 bg-white/5 text-[#F9B8CE] transition hover:bg-[#B06776] hover:text-white"
+              >
+                <Facebook className="h-4 w-4" />
+              </a>
               <button
                 type="button"
                 onClick={() => openBooking('Agenda Diciembre')}
@@ -949,6 +961,7 @@ export function App() {
         <MessageCircleHeart className="h-4 w-4" />
         <span className="hidden sm:inline">Agenda ahora ♡</span>
       </motion.button>
+      <FloatingActions onNotify={showToast} />
 
       {/* ============================================================
           BOOKING MODAL + FLYER LIGHTBOX + TOAST (#104, #143)
