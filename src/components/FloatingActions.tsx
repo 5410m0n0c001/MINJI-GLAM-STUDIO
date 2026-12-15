@@ -47,31 +47,14 @@ const MENUS: Record<MenuId, Option[]> = {
 
 /**
  * Cuatro botones fijos (de arriba a abajo): Síguenos, Compartir, Contacto y Agendar.
- * Cada uno muestra su etiqueta al pasar el cursor o al tocarlo, y todas se muestran
- * unos segundos al aparecer para que el visitante sepa para qué sirve cada uno.
+ * La etiqueta de cada botón aparece solo al presionarlo (en los que despliegan opciones,
+ * como encabezado del menú) y luego se oculta.
  */
 export function FloatingActions({ onNotify, onBook }: { onNotify: (msg: string) => void; onBook: () => void }) {
   const [openMenu, setOpenMenu] = useState<MenuId | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
-  const [intro, setIntro] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const flashTimer = useRef<number | undefined>(undefined);
-
-  // Presentación: la primera vez que la persona baja por la página, las 4 etiquetas se ven unos segundos
-  useEffect(() => {
-    let off: number | undefined;
-    const onScroll = () => {
-      if (window.scrollY < 200) return;
-      window.removeEventListener('scroll', onScroll);
-      setIntro(true);
-      off = window.setTimeout(() => setIntro(false), 4500);
-    };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => {
-      window.removeEventListener('scroll', onScroll);
-      window.clearTimeout(off);
-    };
-  }, []);
 
   useEffect(() => {
     if (!openMenu) return;
@@ -88,7 +71,6 @@ export function FloatingActions({ onNotify, onBook }: { onNotify: (msg: string) 
   }, [openMenu]);
 
   const showLabel = (id: string) => {
-    setIntro(false);
     setFlash(id);
     window.clearTimeout(flashTimer.current);
     flashTimer.current = window.setTimeout(() => setFlash(null), 1800);
@@ -126,19 +108,18 @@ export function FloatingActions({ onNotify, onBook }: { onNotify: (msg: string) 
   ];
 
   return (
-    <div ref={rootRef} className="fixed right-4 bottom-4 z-40 flex flex-col items-end gap-2.5 sm:right-7 sm:bottom-7 sm:gap-3">
+    <div ref={rootRef} className="fixed right-4 bottom-4 z-[80] flex flex-col items-end gap-2.5 sm:right-7 sm:bottom-7 sm:gap-3">
       {buttons.map(({ id, label, Icon, onClick, menu, primary }, idx) => {
         const isOpen = menu !== undefined && openMenu === menu;
-        const labelVisible = !openMenu && (intro || flash === id);
+        // Los botones con menú muestran su nombre como encabezado del menú; los demás, una etiqueta breve
+        const labelVisible = !menu && flash === id;
         return (
-          <div key={id} className="group relative flex items-center">
-            {/* Etiqueta: visible al presionar, al pasar el cursor o durante la presentación */}
+          <div key={id} className="relative flex items-center">
+            {/* Etiqueta: solo al presionar, por encima de todo y legible en fondos claros y oscuros */}
             <span
-              className={`pointer-events-none absolute right-full mr-3 rounded-full bg-[#3E1824]/92 px-3 py-1.5 text-[11px] font-semibold whitespace-nowrap text-[#FDF9F8] shadow-lg transition-all duration-200 ${
-                labelVisible
-                  ? 'translate-x-0 opacity-100'
-                  : 'translate-x-1 opacity-0 group-hover:translate-x-0 group-hover:opacity-100'
-              } ${isOpen ? '!opacity-0' : ''}`}
+              className={`pointer-events-none absolute right-full mr-3 rounded-full border border-[#E898AA] bg-white px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap text-[#3E1824] shadow-[0_10px_26px_-8px_rgba(62,24,36,0.55)] transition-all duration-200 ${
+                labelVisible ? 'translate-x-0 opacity-100' : 'translate-x-1 opacity-0'
+              }`}
             >
               {label}
             </span>
@@ -153,7 +134,7 @@ export function FloatingActions({ onNotify, onBook }: { onNotify: (msg: string) 
                   transition={{ duration: 0.2 }}
                   className="absolute right-full bottom-0 mr-3 w-60 origin-bottom-right overflow-hidden rounded-3xl border border-[#F9B8CE]/50 bg-[#FDF9F8] p-2 shadow-[0_24px_60px_-18px_rgba(62,24,36,0.55)]"
                 >
-                  <li className="px-3 pt-1.5 pb-1 text-[10px] font-semibold tracking-[0.2em] text-[#B06776] uppercase">{label}</li>
+                  <li className="mb-1 rounded-2xl bg-gradient-to-r from-[#B06776] to-[#D47F92] px-3 py-2 text-xs font-semibold tracking-[0.16em] text-white uppercase">{label}</li>
                   {MENUS[menu].map(({ label: optLabel, sub, href, Icon: OptIcon, external, download }) => (
                     <li key={optLabel}>
                       <a
