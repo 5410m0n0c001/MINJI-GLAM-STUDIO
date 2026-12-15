@@ -6,9 +6,9 @@ export function Preloader() {
   const [ready, setReady] = useState(false);
 
   // Los navegadores solo permiten sonido tras una acción del visitante:
-  // la cortina espera el toque en "Entrar", que activa el audio del video.
+  // la cortina espera el toque en "Adelante", que activa el audio del video.
   useEffect(() => {
-    const timer = window.setTimeout(() => setReady(true), 1250);
+    const timer = window.setTimeout(() => setReady(true), 2750);
     return () => window.clearTimeout(timer);
   }, []);
 
@@ -39,6 +39,16 @@ export function Preloader() {
               className="h-24 w-auto sm:h-28"
             />
 
+            {/* Frase manuscrita que se “escribe” de izquierda a derecha */}
+            <motion.p
+              initial={{ clipPath: 'inset(0 100% 0 0)', opacity: 0.4 }}
+              animate={{ clipPath: 'inset(0 0% 0 0)', opacity: 1 }}
+              transition={{ duration: 1.7, delay: 0.85, ease: [0.45, 0, 0.25, 1] }}
+              className="mt-5 px-4 pb-2 font-[family-name:var(--font-script)] text-4xl leading-tight text-[#B06776] sm:text-5xl"
+            >
+              ¿Lista para brillar?
+            </motion.p>
+
             {/* Botón de entrada: el toque habilita el sonido del sitio */}
             <AnimatePresence>
               {ready && (
@@ -48,9 +58,9 @@ export function Preloader() {
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-                  className="mt-8 rounded-full bg-[#B06776] px-9 py-3 text-sm font-semibold tracking-[0.22em] text-white uppercase shadow-[0_14px_34px_-12px_rgba(176,103,118,0.7)] transition hover:bg-[#3E1824]"
+                  className="mt-6 rounded-full bg-[#B06776] px-9 py-3 text-sm font-semibold tracking-[0.22em] text-white uppercase shadow-[0_14px_34px_-12px_rgba(176,103,118,0.7)] transition hover:bg-[#3E1824]"
                 >
-                  Entrar ♡
+                  Adelante ♡
                 </motion.button>
               )}
             </AnimatePresence>
