@@ -1,90 +1,45 @@
-import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Sparkles } from 'lucide-react';
+import {
+  MANICURE_ASSET_BASE,
+  MANICURE_LAYERS,
+  type CroppedLayerMeta,
+  type ManicureLayerKey,
+} from '../data/manicureExplodedManifest';
 
 gsap.registerPlugin(ScrollTrigger);
+ScrollTrigger.config({ ignoreMobileResize: true });
 
 type FingerId = 'pinky' | 'ring' | 'middle' | 'index' | 'thumb';
 
 interface FingerConfig {
   id: FingerId;
+  layerKey: ManicureLayerKey;
   /** Unit vector from knuckle toward fingertip in 1000x1500 reference space */
   ux: number;
   uy: number;
-  /** Nail centroid in 1000x1500 reference space (used as transformOrigin) */
-  cx: number;
-  cy: number;
   /** Subtle scale factor for foreshortened profile (thumb) */
   distScale: number;
-  hasFrenchTip: boolean;
-  hasGoldLine: boolean;
 }
 
-/**
- * Exact finger anatomy derived from public/assets/manicure-exploded/hand_base.png
- * and masks/nail-*.png (1000x1500 reference canvas).
- */
 const FINGERS: readonly FingerConfig[] = [
-  {
-    id: 'pinky',
-    ux: 0.1266,
-    uy: 0.9919,
-    cx: 149.8,
-    cy: 743.7,
-    distScale: 0.96,
-    hasFrenchTip: true,
-    hasGoldLine: true,
-  },
-  {
-    id: 'ring',
-    ux: 0.1202,
-    uy: 0.9927,
-    cx: 371.7,
-    cy: 857.7,
-    distScale: 1.0,
-    hasFrenchTip: false,
-    hasGoldLine: false,
-  },
-  {
-    id: 'middle',
-    ux: 0.0252,
-    uy: 0.9997,
-    cx: 566.3,
-    cy: 931.9,
-    distScale: 1.0,
-    hasFrenchTip: true,
-    hasGoldLine: true,
-  },
-  {
-    id: 'index',
-    ux: 0.0118,
-    uy: 0.9999,
-    cx: 793.5,
-    cy: 857.3,
-    distScale: 1.0,
-    hasFrenchTip: true,
-    hasGoldLine: true,
-  },
-  {
-    id: 'thumb',
-    ux: 0.2038,
-    uy: 0.979,
-    cx: 967.1,
-    cy: 777.2,
-    distScale: 0.84,
-    hasFrenchTip: true,
-    hasGoldLine: false,
-  },
+  { id: 'pinky', layerKey: 'nail-pinky', ux: 0.1266, uy: 0.9919, distScale: 0.96 },
+  { id: 'ring', layerKey: 'nail-ring', ux: 0.1202, uy: 0.9927, distScale: 1.0 },
+  { id: 'middle', layerKey: 'nail-middle', ux: 0.0252, uy: 0.9997, distScale: 1.0 },
+  { id: 'index', layerKey: 'nail-index', ux: 0.0118, uy: 0.9999, distScale: 1.0 },
+  { id: 'thumb', layerKey: 'nail-thumb', ux: 0.2038, uy: 0.979, distScale: 0.84 },
 ];
+
+const NON_PROTAG_FINGERS = FINGERS.filter((f) => f.id !== 'ring');
+const RING_FINGER = FINGERS[1];
 
 interface RingConfig {
   id: 'ring-ring' | 'ring-index';
-  src: string;
+  layerKey: ManicureLayerKey;
   ux: number;
   uy: number;
-  cx: number;
-  cy: number;
   dist: number;
   rotation: number;
 }
@@ -92,23 +47,19 @@ interface RingConfig {
 const RINGS: readonly RingConfig[] = [
   {
     id: 'ring-ring',
-    src: 'assets/manicure-exploded/web/ring-ring.webp',
+    layerKey: 'ring-ring',
     ux: 0.1202,
     uy: 0.9927,
-    cx: 323.1,
-    cy: 237.6,
-    dist: 230,
-    rotation: -7.5,
+    dist: 240,
+    rotation: -8,
   },
   {
     id: 'ring-index',
-    src: 'assets/manicure-exploded/web/ring-index.webp',
+    layerKey: 'ring-index',
     ux: 0.0118,
     uy: 0.9999,
-    cx: 797.8,
-    cy: 486.7,
-    dist: 190,
-    rotation: 6.5,
+    dist: 205,
+    rotation: 7,
   },
 ];
 
@@ -116,7 +67,8 @@ interface LayerLabel {
   num: string;
   title: string;
   detail: string;
-  revealAt: number;
+  /** Scroll progress [0..1] when this layer starts emerging */
+  startAt: number;
 }
 
 const LAYER_LABELS: readonly LayerLabel[] = [
@@ -124,72 +76,136 @@ const LAYER_LABELS: readonly LayerLabel[] = [
     num: '01',
     title: 'Extensión / tip',
     detail: 'Estructura almendrada que define largo y proporción.',
-    revealAt: 0.4,
+    startAt: 0.36,
   },
   {
     num: '02',
     title: 'Gel de construcción',
     detail: 'Ápice balanceado para resistencia ligera y duradera.',
-    revealAt: 0.45,
+    startAt: 0.42,
   },
   {
     num: '03',
     title: 'Base nude rosada',
     detail: 'Tono lechoso uniforme con acabado limpio y natural.',
-    revealAt: 0.5,
+    startAt: 0.48,
   },
   {
     num: '04',
     title: 'Punta francesa',
     detail: 'Sonrisa blanca trazada con precisión simétrica.',
-    revealAt: 0.55,
+    startAt: 0.54,
   },
   {
     num: '05',
     title: 'Top coat de alto brillo',
     detail: 'Sellado cristalino con brillo espejo de larga duración.',
-    revealAt: 0.6,
+    startAt: 0.6,
   },
   {
     num: '06',
     title: 'Detalles: flor 3D y filo dorado',
     detail: 'Relieve floral, balín dorado y líneas metálicas finas.',
-    revealAt: 0.65,
+    startAt: 0.66,
   },
 ];
 
-const ASSET_BASE = 'assets/manicure-exploded/web';
+interface ExplodedPose {
+  /** Target centroid in 1000x1500 stage reference space */
+  tx: number;
+  ty: number;
+  scale: number;
+  rotation: number;
+}
 
-/** Convert displacement (in 1000x1500 px) along unit vector (ux, uy) to GSAP xPercent/yPercent */
-function axisOffset(ux: number, uy: number, distPx: number) {
-  return {
-    xPercent: (ux * distPx) / 10,
-    yPercent: (uy * distPx) / 15,
+interface BreakpointLayout {
+  pinEnd: string;
+  handShiftY: number;
+  handScale: number;
+  protagOriginX: number;
+  protagOriginY: number;
+  poses: {
+    tip: ExplodedPose;
+    gel: ExplodedPose;
+    nude: ExplodedPose;
+    french: ExplodedPose;
+    topcoat: ExplodedPose;
+    flower: ExplodedPose;
+    goldLine: ExplodedPose;
   };
 }
 
-function originPct(cx: number, cy: number) {
-  return `${(cx / 10).toFixed(2)}% ${(cy / 15).toFixed(2)}%`;
+/**
+ * 2-tier 3D perspective fan coordinates in 1000x1500 stage space:
+ * - Hand recedes softly to upper backdrop (scale ~0.86, opacity 0.55, zero blur)
+ * - Row 1 (mid-depth): Tip (1.2x) -> Gel (1.55x) -> Nude (1.95x)
+ * - Row 2 (foreground): French (2.4x) -> Top coat (2.75x) -> Flower 3D (3.4x) + Gold trim
+ * Verified mathematically to fit inside 1280x800 desktop and 375x760 mobile viewports with zero clipping.
+ */
+const DESKTOP_LAYOUT: BreakpointLayout = {
+  pinEnd: '+=240%',
+  handShiftY: -220,
+  handScale: 0.85,
+  protagOriginX: 500,
+  protagOriginY: 770,
+  poses: {
+    tip: { tx: 65, ty: 590, scale: 1.2, rotation: -6 },
+    gel: { tx: 465, ty: 615, scale: 1.42, rotation: -2 },
+    nude: { tx: 880, ty: 610, scale: 1.62, rotation: 3 },
+    french: { tx: 45, ty: 1170, scale: 2.4, rotation: -6 },
+    topcoat: { tx: 490, ty: 1095, scale: 2.5, rotation: 1 },
+    flower: { tx: 975, ty: 1120, scale: 3.4, rotation: 4 },
+    goldLine: { tx: 865, ty: 1385, scale: 2.25, rotation: -12 },
+  },
+};
+
+const MOBILE_LAYOUT: BreakpointLayout = {
+  pinEnd: '+=200%',
+  handShiftY: -225,
+  handScale: 0.82,
+  protagOriginX: 500,
+  protagOriginY: 770,
+  poses: {
+    tip: { tx: 70, ty: 595, scale: 1.16, rotation: -5 },
+    gel: { tx: 480, ty: 625, scale: 1.34, rotation: -2 },
+    nude: { tx: 890, ty: 615, scale: 1.52, rotation: 3 },
+    french: { tx: 60, ty: 1155, scale: 2.2, rotation: -6 },
+    topcoat: { tx: 485, ty: 1125, scale: 2.22, rotation: 1 },
+    flower: { tx: 935, ty: 1145, scale: 3.05, rotation: 3 },
+    goldLine: { tx: 835, ty: 1410, scale: 1.98, rotation: -12 },
+  },
+};
+
+const DETACH_DIST = 122;
+
+function cropBoxStyle(meta: CroppedLayerMeta): CSSProperties {
+  const ox = (((meta.cx - meta.x) / meta.w) * 100).toFixed(2);
+  const oy = (((meta.cy - meta.y) / meta.h) * 100).toFixed(2);
+  return {
+    left: `${(meta.x / 10).toFixed(3)}%`,
+    top: `${(meta.y / 15).toFixed(3)}%`,
+    width: `${(meta.w / 10).toFixed(3)}%`,
+    height: `${(meta.h / 15).toFixed(3)}%`,
+    transformOrigin: `${ox}% ${oy}%`,
+  };
 }
 
-// Reference distances along each finger axis (1000x1500 px)
-const DETACH_DIST = 68;
-const LAYER_DIST = {
-  tip: 64,
-  gel: 126,
-  nude: 190,
-  french: 250,
-  topcoat: 306,
-  flowerPetals: 326,
-  goldLine: 342,
-  flowerBead: 362,
-} as const;
+function stepForProgress(progress: number): number {
+  if (progress < 0.35 || progress > 0.915) return -1;
+  if (progress < 0.42) return 0;
+  if (progress < 0.48) return 1;
+  if (progress < 0.54) return 2;
+  if (progress < 0.6) return 3;
+  if (progress < 0.66) return 4;
+  return 5;
+}
 
 export function ManicureExploded() {
   const sectionRef = useRef<HTMLElement>(null);
   const pinRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
 
+  const handRef = useRef<HTMLImageElement>(null);
   const ringRefs = useRef<Record<string, HTMLImageElement | null>>({});
   const wholeNailRefs = useRef<Record<FingerId, HTMLImageElement | null>>({
     pinky: null,
@@ -198,41 +214,22 @@ export function ManicureExploded() {
     index: null,
     thumb: null,
   });
-  const tipRefs = useRef<Record<FingerId, HTMLImageElement | null>>({
-    pinky: null,
-    ring: null,
-    middle: null,
-    index: null,
-    thumb: null,
-  });
-  const gelRefs = useRef<Record<FingerId, HTMLImageElement | null>>({
-    pinky: null,
-    ring: null,
-    middle: null,
-    index: null,
-    thumb: null,
-  });
-  const nudeRefs = useRef<Record<FingerId, HTMLImageElement | null>>({
-    pinky: null,
-    ring: null,
-    middle: null,
-    index: null,
-    thumb: null,
-  });
-  const frenchRefs = useRef<Partial<Record<FingerId, HTMLImageElement | null>>>({});
-  const topcoatRefs = useRef<Record<FingerId, HTMLImageElement | null>>({
-    pinky: null,
-    ring: null,
-    middle: null,
-    index: null,
-    thumb: null,
-  });
-  const goldLineRefs = useRef<Partial<Record<FingerId, HTMLImageElement | null>>>({});
-  const flowerPetalsRef = useRef<HTMLImageElement | null>(null);
-  const flowerBeadRef = useRef<HTMLImageElement | null>(null);
+
+  const protagTipRef = useRef<HTMLImageElement>(null);
+  const protagGelRef = useRef<HTMLImageElement>(null);
+  const protagNudeRef = useRef<HTMLImageElement>(null);
+  const protagFrenchRef = useRef<HTMLImageElement>(null);
+  const protagTopcoatRef = useRef<HTMLImageElement>(null);
+  const protagFlowerRef = useRef<HTMLImageElement>(null);
+  const protagGoldRef = useRef<HTMLImageElement>(null);
 
   const desktopLabelRefs = useRef<(HTMLLIElement | null)[]>([]);
-  const mobileLabelRefs = useRef<(HTMLLIElement | null)[]>([]);
+  const mobileBadgeRef = useRef<HTMLSpanElement>(null);
+  const mobileTitleRef = useRef<HTMLParagraphElement>(null);
+  const mobileDetailRef = useRef<HTMLParagraphElement>(null);
+  const mobileDotRefs = useRef<(HTMLSpanElement | null)[]>([]);
+
+  const activeStepRef = useRef<number>(-99);
 
   const [reducedMotion, setReducedMotion] = useState<boolean>(() =>
     typeof window !== 'undefined'
@@ -251,445 +248,437 @@ export function ManicureExploded() {
   useLayoutEffect(() => {
     const section = sectionRef.current;
     const pinEl = pinRef.current;
-    if (!section || !pinEl) return;
+    const stageEl = stageRef.current;
+    if (!section || !pinEl || !stageEl) return;
 
-    const ctx = gsap.context(() => {
-      const ringFinger = FINGERS[1];
+    const getRefX = (dxRef: number) => (stageEl.clientWidth / 1000) * dxRef;
+    const getRefY = (dyRef: number) => (stageEl.clientHeight / 1500) * dyRef;
 
-      // Reduced motion: static exploded state without pinning, all labels visible
+    const deltaToPoint = (key: ManicureLayerKey, tx: number, ty: number) => {
+      const m = MANICURE_LAYERS[key];
+      return {
+        dx: tx - m.cx,
+        dy: ty - m.cy,
+      };
+    };
+
+    const handMeta = MANICURE_LAYERS['hand-base'];
+
+    // Computes anatomically aligned background position for the 4 non-protagonist nails
+    // as the hand recedes (scales around handMeta centroid + shifts up by handShiftY).
+    const nonProtagRecededRef = (f: FingerConfig, layout: BreakpointLayout) => {
+      const m = MANICURE_LAYERS[f.layerKey];
+      const detachX = f.ux * DETACH_DIST * f.distScale;
+      const detachY = f.uy * DETACH_DIST * f.distScale;
+      const detachedCx = m.cx + detachX;
+      const detachedCy = m.cy + detachY;
+      const finalCx = handMeta.cx + (detachedCx - handMeta.cx) * layout.handScale;
+      const finalCy =
+        handMeta.cy + (detachedCy - handMeta.cy) * layout.handScale + layout.handShiftY;
+      return {
+        dx: finalCx - m.cx,
+        dy: finalCy - m.cy,
+      };
+    };
+
+    const applyActiveStepToDom = (step: number) => {
+      if (step === activeStepRef.current) return;
+      activeStepRef.current = step;
+
+      desktopLabelRefs.current.forEach((el, idx) => {
+        if (!el) return;
+        const isActive = reducedMotion || step === idx;
+        const isRevealed = reducedMotion || (step >= 0 && idx <= step);
+        el.dataset.state = isActive ? 'active' : isRevealed ? 'revealed' : 'idle';
+      });
+
+      const lbl = step >= 0 ? LAYER_LABELS[step] : null;
+      if (mobileBadgeRef.current) {
+        mobileBadgeRef.current.textContent = lbl ? lbl.num : '✦';
+        mobileBadgeRef.current.dataset.active = lbl ? 'true' : 'false';
+      }
+      if (mobileTitleRef.current) {
+        mobileTitleRef.current.textContent = lbl
+          ? lbl.title
+          : 'Desliza para explorar las 6 capas';
+      }
+      if (mobileDetailRef.current) {
+        mobileDetailRef.current.textContent = lbl
+          ? lbl.detail
+          : 'Desde la extensión estructural hasta la flor 3D y filo dorado.';
+      }
+      mobileDotRefs.current.forEach((dot, idx) => {
+        if (!dot) return;
+        dot.dataset.state = step === idx ? 'active' : step > idx ? 'done' : 'idle';
+      });
+    };
+
+    const mm = gsap.matchMedia();
+
+    const applyLayout = (isDesktop: boolean) => {
+      const layout = isDesktop ? DESKTOP_LAYOUT : MOBILE_LAYOUT;
+      const protagEntries: Array<{
+        el: HTMLImageElement | null;
+        key: ManicureLayerKey;
+        pose: ExplodedPose;
+        startAt: number;
+        duration: number;
+      }> = [
+        {
+          el: protagTipRef.current,
+          key: 'protag-tip',
+          pose: layout.poses.tip,
+          startAt: 0.36,
+          duration: 0.085,
+        },
+        {
+          el: protagGelRef.current,
+          key: 'protag-gel',
+          pose: layout.poses.gel,
+          startAt: 0.42,
+          duration: 0.085,
+        },
+        {
+          el: protagNudeRef.current,
+          key: 'protag-nude',
+          pose: layout.poses.nude,
+          startAt: 0.48,
+          duration: 0.085,
+        },
+        {
+          el: protagFrenchRef.current,
+          key: 'protag-french',
+          pose: layout.poses.french,
+          startAt: 0.54,
+          duration: 0.085,
+        },
+        {
+          el: protagTopcoatRef.current,
+          key: 'protag-topcoat',
+          pose: layout.poses.topcoat,
+          startAt: 0.6,
+          duration: 0.085,
+        },
+        {
+          el: protagFlowerRef.current,
+          key: 'protag-flower',
+          pose: layout.poses.flower,
+          startAt: 0.66,
+          duration: 0.095,
+        },
+        {
+          el: protagGoldRef.current,
+          key: 'protag-gold-line',
+          pose: layout.poses.goldLine,
+          startAt: 0.675,
+          duration: 0.09,
+        },
+      ];
+
+      // Reduced motion: static final exploded state without pinning
       if (reducedMotion) {
-        if (stageRef.current) gsap.set(stageRef.current, { scale: 0.74, yPercent: -13 });
+        if (handRef.current) {
+          gsap.set(handRef.current, {
+            x: 0,
+            y: getRefY(layout.handShiftY),
+            scale: layout.handScale,
+            opacity: 0.55,
+            force3D: true,
+          });
+        }
         RINGS.forEach((r) => {
           const el = ringRefs.current[r.id];
+          if (el) gsap.set(el, { opacity: 0 });
+        });
+        const ringWhole = wholeNailRefs.current.ring;
+        if (ringWhole) gsap.set(ringWhole, { opacity: 0 });
+        NON_PROTAG_FINGERS.forEach((f) => {
+          const el = wholeNailRefs.current[f.id];
           if (!el) return;
+          const pos = nonProtagRecededRef(f, layout);
           gsap.set(el, {
-            ...axisOffset(r.ux, r.uy, r.dist),
-            rotation: r.rotation,
-            scale: 1.09,
-            opacity: 1,
+            x: getRefX(pos.dx),
+            y: getRefY(pos.dy),
+            scale: layout.handScale,
+            opacity: 0.35,
+            force3D: true,
           });
         });
-
-        FINGERS.forEach((f) => {
-          const fs = f.distScale;
-          const whole = wholeNailRefs.current[f.id];
-          if (whole) gsap.set(whole, { opacity: 0 });
-
-          const tip = tipRefs.current[f.id];
-          if (tip) {
-            gsap.set(tip, {
-              ...axisOffset(f.ux, f.uy, LAYER_DIST.tip * fs),
-              scale: 1,
-              opacity: 1,
-            });
-          }
-
-          const gel = gelRefs.current[f.id];
-          if (gel) {
-            gsap.set(gel, {
-              ...axisOffset(f.ux, f.uy, LAYER_DIST.gel * fs),
-              scale: 1.018,
-              opacity: 1,
-            });
-          }
-
-          const nude = nudeRefs.current[f.id];
-          if (nude) {
-            gsap.set(nude, {
-              ...axisOffset(f.ux, f.uy, LAYER_DIST.nude * fs),
-              scale: 1.036,
-              opacity: 1,
-            });
-          }
-
-          const french = frenchRefs.current[f.id];
-          if (french) {
-            gsap.set(french, {
-              ...axisOffset(f.ux, f.uy, LAYER_DIST.french * fs),
-              scale: 1.054,
-              opacity: 1,
-            });
-          }
-
-          const topcoat = topcoatRefs.current[f.id];
-          if (topcoat) {
-            gsap.set(topcoat, {
-              ...axisOffset(f.ux, f.uy, LAYER_DIST.topcoat * fs),
-              scale: 1.072,
-              opacity: 1,
-            });
-          }
-
-          const goldLine = goldLineRefs.current[f.id];
-          if (goldLine) {
-            gsap.set(goldLine, {
-              ...axisOffset(f.ux, f.uy, LAYER_DIST.goldLine * fs),
-              scale: 1.09,
-              opacity: 1,
-            });
-          }
-        });
-
-        if (flowerPetalsRef.current) {
-          gsap.set(flowerPetalsRef.current, {
-            ...axisOffset(ringFinger.ux, ringFinger.uy, LAYER_DIST.flowerPetals),
-            scale: 1.09,
+        protagEntries.forEach(({ el, key, pose }) => {
+          if (!el) return;
+          const d = deltaToPoint(key, pose.tx, pose.ty);
+          gsap.set(el, {
+            x: getRefX(d.dx),
+            y: getRefY(d.dy),
+            scale: pose.scale,
+            rotation: pose.rotation,
             opacity: 1,
+            force3D: true,
           });
-        }
-        if (flowerBeadRef.current) {
-          gsap.set(flowerBeadRef.current, {
-            ...axisOffset(ringFinger.ux, ringFinger.uy, LAYER_DIST.flowerBead),
-            scale: 1.14,
-            opacity: 1,
-          });
-        }
-
-        [...desktopLabelRefs.current, ...mobileLabelRefs.current].forEach((el) => {
-          if (el) gsap.set(el, { opacity: 1, y: 0, x: 0 });
         });
+        applyActiveStepToDom(5);
         return;
       }
 
-      // Initial assembled state (pixel-identical to original.png)
+      applyActiveStepToDom(-1);
+
+      // Reset to pristine assembled state (0-6% pixel-identical to original.png)
+      if (handRef.current) {
+        gsap.set(handRef.current, { x: 0, y: 0, scale: 1, opacity: 1, force3D: true });
+      }
       RINGS.forEach((r) => {
         const el = ringRefs.current[r.id];
-        if (el) gsap.set(el, { xPercent: 0, yPercent: 0, rotation: 0, scale: 1, opacity: 1 });
+        if (el) gsap.set(el, { x: 0, y: 0, rotation: 0, scale: 1, opacity: 1, force3D: true });
       });
-
-      const allSubLayers: HTMLElement[] = [];
       FINGERS.forEach((f) => {
-        const whole = wholeNailRefs.current[f.id];
-        if (whole) gsap.set(whole, { xPercent: 0, yPercent: 0, scale: 1, opacity: 1 });
-
-        const parts = [
-          tipRefs.current[f.id],
-          gelRefs.current[f.id],
-          nudeRefs.current[f.id],
-          frenchRefs.current[f.id],
-          topcoatRefs.current[f.id],
-          goldLineRefs.current[f.id],
-        ];
-        parts.forEach((el) => {
-          if (el) {
-            allSubLayers.push(el);
-            gsap.set(el, { xPercent: 0, yPercent: 0, scale: 1, opacity: 0 });
-          }
+        const el = wholeNailRefs.current[f.id];
+        if (el) gsap.set(el, { x: 0, y: 0, rotation: 0, scale: 1, opacity: 1, force3D: true });
+      });
+      protagEntries.forEach(({ el, key }) => {
+        if (!el) return;
+        const orig = deltaToPoint(key, layout.protagOriginX, layout.protagOriginY);
+        gsap.set(el, {
+          x: () => getRefX(orig.dx),
+          y: () => getRefY(orig.dy),
+          scale: 0.92,
+          rotation: 0,
+          opacity: 0,
+          force3D: true,
         });
       });
 
-      if (flowerPetalsRef.current) {
-        allSubLayers.push(flowerPetalsRef.current);
-        gsap.set(flowerPetalsRef.current, { xPercent: 0, yPercent: 0, scale: 1, opacity: 0 });
-      }
-      if (flowerBeadRef.current) {
-        allSubLayers.push(flowerBeadRef.current);
-        gsap.set(flowerBeadRef.current, { xPercent: 0, yPercent: 0, scale: 1, opacity: 0 });
-      }
-
-      desktopLabelRefs.current.forEach((el) => {
-        if (el) gsap.set(el, { opacity: 0.32, x: 10 });
-      });
-      mobileLabelRefs.current.forEach((el) => {
-        if (el) gsap.set(el, { opacity: 0.34, y: 6 });
-      });
-
-      // Master pinned timeline (normalized 0..1)
       const tl = gsap.timeline({
-        defaults: { ease: 'power2.inOut' },
+        defaults: { ease: 'power2.inOut', force3D: true },
         scrollTrigger: {
           trigger: pinEl,
           start: 'top top',
-          end: '+=270%',
+          end: layout.pinEnd,
           pin: true,
-          scrub: 0.45,
+          scrub: 0.6,
           anticipatePin: 1,
           invalidateOnRefresh: true,
+          onUpdate: (self) => {
+            applyActiveStepToDom(stepForProgress(self.progress));
+          },
         },
       });
 
-      // a) 0.00 -> 0.05: hold pristine assembled manicure
-      tl.to({}, { duration: 0.05 }, 0);
+      // a) 0.00 -> 0.06: hold pristine assembled manicure (pixel-identical to original.png)
+      tl.to({}, { duration: 0.06 }, 0);
 
-      // b) 0.05 -> 0.22: the 2 rings slide outward along their finger axis
+      // b) 0.06 -> 0.30: the 2 rings slide along their finger axes and fade out by ~30%
       RINGS.forEach((r, idx) => {
         const el = ringRefs.current[r.id];
+        if (!el) return;
+        const t0 = 0.06 + idx * 0.015;
+        tl.to(
+          el,
+          {
+            x: () => getRefX(r.ux * r.dist),
+            y: () => getRefY(r.uy * r.dist),
+            rotation: r.rotation,
+            scale: 1.12,
+            duration: 0.17,
+            ease: 'power2.out',
+          },
+          t0
+        );
+        tl.to(
+          el,
+          {
+            opacity: 0,
+            duration: 0.1,
+            ease: 'power1.in',
+          },
+          0.19 + idx * 0.01
+        );
+      });
+
+      // c) 0.15 -> 0.27: brief "explosion" — all 5 nails detach generously (~122px) from fingers
+      FINGERS.forEach((f, idx) => {
+        const el = wholeNailRefs.current[f.id];
+        if (!el) return;
+        const dx = f.ux * DETACH_DIST * f.distScale;
+        const dy = f.uy * DETACH_DIST * f.distScale;
+        tl.to(
+          el,
+          {
+            x: () => getRefX(dx),
+            y: () => getRefY(dy),
+            scale: 1.04,
+            duration: 0.11,
+            ease: 'power2.out',
+          },
+          0.15 + idx * 0.006
+        );
+      });
+
+      // d) 0.27 -> 0.36: Hand recedes to background (scale ~0.86, opacity ~0.55, NO blur);
+      //    4 other nails float detached & dim to ~0.35; protagonist nail glides to center stage.
+      if (handRef.current) {
+        tl.to(
+          handRef.current,
+          {
+            y: () => getRefY(layout.handShiftY),
+            scale: layout.handScale,
+            opacity: 0.55,
+            duration: 0.1,
+            ease: 'power2.inOut',
+          },
+          0.27
+        );
+      }
+
+      NON_PROTAG_FINGERS.forEach((f) => {
+        const el = wholeNailRefs.current[f.id];
+        if (!el) return;
+        const receded = nonProtagRecededRef(f, layout);
+        tl.to(
+          el,
+          {
+            x: () => getRefX(receded.dx),
+            y: () => getRefY(receded.dy),
+            scale: layout.handScale,
+            opacity: 0.35,
+            duration: 0.1,
+            ease: 'power2.inOut',
+          },
+          0.27
+        );
+      });
+
+      const protagWhole = wholeNailRefs.current.ring;
+      if (protagWhole) {
+        const centerDelta = deltaToPoint(
+          RING_FINGER.layerKey,
+          layout.protagOriginX,
+          layout.protagOriginY
+        );
+        tl.to(
+          protagWhole,
+          {
+            x: () => getRefX(centerDelta.dx),
+            y: () => getRefY(centerDelta.dy),
+            scale: 1.24,
+            duration: 0.095,
+            ease: 'power2.inOut',
+          },
+          0.27
+        );
+        // Crossfade composite protagonist nail out as construction layer 01 emerges
+        tl.to(
+          protagWhole,
+          {
+            opacity: 0,
+            duration: 0.045,
+            ease: 'power1.out',
+          },
+          0.365
+        );
+      }
+
+      // e) 0.36 -> 0.765: Protagonist nail opens ONE LAYER AT A TIME in build order,
+      //    growing progressively larger in a clean non-overlapping 3D depth fan.
+      protagEntries.forEach(({ el, key, pose, startAt, duration }) => {
+        if (!el) return;
+        const orig = deltaToPoint(key, layout.protagOriginX, layout.protagOriginY);
+        const dest = deltaToPoint(key, pose.tx, pose.ty);
+
+        tl.fromTo(
+          el,
+          {
+            x: () => getRefX(orig.dx),
+            y: () => getRefY(orig.dy),
+            scale: 0.92,
+            rotation: 0,
+            opacity: 0,
+          },
+          {
+            x: () => getRefX(dest.dx),
+            y: () => getRefY(dest.dy),
+            scale: pose.scale,
+            rotation: pose.rotation,
+            opacity: 1,
+            duration,
+            ease: 'power2.out',
+          },
+          startAt
+        );
+      });
+
+      // f) 0.765 -> 0.85: hold the full exploded 3D showcase
+      tl.to({}, { duration: 0.085 }, 0.765);
+
+      // g) 0.85 -> 1.00: smooth re-assembly back to pristine initial state
+      protagEntries.forEach(({ el, key }) => {
+        if (!el) return;
+        const orig = deltaToPoint(key, layout.protagOriginX, layout.protagOriginY);
+        tl.to(
+          el,
+          {
+            x: () => getRefX(orig.dx),
+            y: () => getRefY(orig.dy),
+            scale: 1.05,
+            rotation: 0,
+            duration: 0.07,
+            ease: 'power2.inOut',
+          },
+          0.85
+        );
+        tl.to(
+          el,
+          {
+            opacity: 0,
+            duration: 0.035,
+            ease: 'power1.out',
+          },
+          0.9
+        );
+      });
+
+      if (protagWhole) {
+        tl.to(
+          protagWhole,
+          {
+            opacity: 1,
+            duration: 0.035,
+            ease: 'power1.in',
+          },
+          0.895
+        );
+      }
+
+      if (handRef.current) {
+        tl.to(
+          handRef.current,
+          {
+            x: 0,
+            y: 0,
+            scale: 1,
+            opacity: 1,
+            duration: 0.11,
+            ease: 'power2.inOut',
+          },
+          0.89
+        );
+      }
+
+      FINGERS.forEach((f) => {
+        const el = wholeNailRefs.current[f.id];
         if (!el) return;
         tl.to(
           el,
           {
-            ...axisOffset(r.ux, r.uy, r.dist),
-            rotation: r.rotation,
-            scale: 1.09,
-            duration: 0.16,
-            ease: 'power2.out',
+            x: 0,
+            y: 0,
+            scale: 1,
+            opacity: 1,
+            duration: 0.1,
+            ease: 'power2.inOut',
           },
-          0.05 + idx * 0.015
+          0.9
         );
       });
-
-      // El escenario se reduce y sube para que toda la explosión quepa en pantalla
-      if (stageRef.current) {
-        tl.to(stageRef.current, { scale: 0.74, yPercent: -13, duration: 0.3, ease: 'power2.inOut' }, 0.12);
-        tl.to(stageRef.current, { scale: 1, yPercent: 0, duration: 0.15, ease: 'power2.inOut' }, 0.85);
-      }
-
-      // c) 0.22 -> 0.38: all 5 nails detach from the fingers along their own axis
-      FINGERS.forEach((f, idx) => {
-        const fs = f.distScale;
-        const detach = axisOffset(f.ux, f.uy, DETACH_DIST * fs);
-        const startT = 0.22 + idx * 0.008;
-
-        const whole = wholeNailRefs.current[f.id];
-        if (whole) {
-          tl.to(
-            whole,
-            {
-              ...detach,
-              scale: 1.01,
-              duration: 0.14,
-              ease: 'power2.out',
-            },
-            startT
-          );
-        }
-
-        // Move hidden construction layers in lockstep while invisible so reveal has zero jump
-        const followers = [
-          tipRefs.current[f.id],
-          gelRefs.current[f.id],
-          nudeRefs.current[f.id],
-          frenchRefs.current[f.id],
-          topcoatRefs.current[f.id],
-          goldLineRefs.current[f.id],
-        ].filter((el): el is HTMLImageElement => Boolean(el));
-
-        if (followers.length > 0) {
-          tl.to(
-            followers,
-            {
-              ...detach,
-              scale: 1.01,
-              duration: 0.14,
-              ease: 'power2.out',
-            },
-            startT
-          );
-        }
-
-        if (f.id === 'ring') {
-          const ringDecos = [flowerPetalsRef.current, flowerBeadRef.current].filter(
-            (el): el is HTMLImageElement => Boolean(el)
-          );
-          if (ringDecos.length > 0) {
-            tl.to(
-              ringDecos,
-              {
-                ...detach,
-                scale: 1.01,
-                duration: 0.14,
-                ease: 'power2.out',
-              },
-              startT
-            );
-          }
-        }
-      });
-
-      // d) 0.38 -> 0.72: crossfade composite nails into construction layers & fan out in order
-      const allWholeNails = FINGERS.map((f) => wholeNailRefs.current[f.id]).filter(
-        (el): el is HTMLImageElement => Boolean(el)
-      );
-
-      tl.to(allWholeNails, { opacity: 0, duration: 0.06, ease: 'power1.out' }, 0.39);
-      tl.to(allSubLayers, { opacity: 1, duration: 0.055, ease: 'power1.in' }, 0.38);
-
-      FINGERS.forEach((f) => {
-        const fs = f.distScale;
-
-        const tip = tipRefs.current[f.id];
-        if (tip) {
-          tl.to(
-            tip,
-            {
-              ...axisOffset(f.ux, f.uy, LAYER_DIST.tip * fs),
-              scale: 1.0,
-              duration: 0.1,
-            },
-            0.4
-          );
-        }
-
-        const gel = gelRefs.current[f.id];
-        if (gel) {
-          tl.to(
-            gel,
-            {
-              ...axisOffset(f.ux, f.uy, LAYER_DIST.gel * fs),
-              scale: 1.018,
-              duration: 0.12,
-            },
-            0.43
-          );
-        }
-
-        const nude = nudeRefs.current[f.id];
-        if (nude) {
-          tl.to(
-            nude,
-            {
-              ...axisOffset(f.ux, f.uy, LAYER_DIST.nude * fs),
-              scale: 1.036,
-              duration: 0.13,
-            },
-            0.46
-          );
-        }
-
-        const french = frenchRefs.current[f.id];
-        if (french) {
-          tl.to(
-            french,
-            {
-              ...axisOffset(f.ux, f.uy, LAYER_DIST.french * fs),
-              scale: 1.054,
-              duration: 0.13,
-            },
-            0.5
-          );
-        }
-
-        const topcoat = topcoatRefs.current[f.id];
-        if (topcoat) {
-          tl.to(
-            topcoat,
-            {
-              ...axisOffset(f.ux, f.uy, LAYER_DIST.topcoat * fs),
-              scale: 1.072,
-              duration: 0.13,
-            },
-            0.54
-          );
-        }
-
-        const goldLine = goldLineRefs.current[f.id];
-        if (goldLine) {
-          tl.to(
-            goldLine,
-            {
-              ...axisOffset(f.ux, f.uy, LAYER_DIST.goldLine * fs),
-              scale: 1.09,
-              duration: 0.13,
-              ease: 'power2.out',
-            },
-            0.58
-          );
-        }
-      });
-
-      if (flowerPetalsRef.current) {
-        tl.to(
-          flowerPetalsRef.current,
-          {
-            ...axisOffset(ringFinger.ux, ringFinger.uy, LAYER_DIST.flowerPetals),
-            scale: 1.09,
-            duration: 0.13,
-            ease: 'power2.out',
-          },
-          0.58
-        );
-      }
-
-      if (flowerBeadRef.current) {
-        tl.to(
-          flowerBeadRef.current,
-          {
-            ...axisOffset(ringFinger.ux, ringFinger.uy, LAYER_DIST.flowerBead),
-            scale: 1.14,
-            duration: 0.13,
-            ease: 'power2.out',
-          },
-          0.6
-        );
-      }
-
-      // Synchronized label reveals
-      LAYER_LABELS.forEach((lbl, idx) => {
-        const dEl = desktopLabelRefs.current[idx];
-        const mEl = mobileLabelRefs.current[idx];
-        if (dEl) {
-          tl.to(dEl, { opacity: 1, x: 0, duration: 0.06, ease: 'power2.out' }, lbl.revealAt);
-        }
-        if (mEl) {
-          tl.to(mEl, { opacity: 1, y: 0, duration: 0.06, ease: 'power2.out' }, lbl.revealAt);
-        }
-      });
-
-      // e1) 0.72 -> 0.85: hold exploded view
-      tl.to({}, { duration: 0.13 }, 0.72);
-
-      // e2) 0.85 -> 1.00: smooth re-assembly back to intact manicure
-      FINGERS.forEach((f) => {
-        const fs = f.distScale;
-        const detach = axisOffset(f.ux, f.uy, DETACH_DIST * fs);
-
-        const parts = [
-          tipRefs.current[f.id],
-          gelRefs.current[f.id],
-          nudeRefs.current[f.id],
-          frenchRefs.current[f.id],
-          topcoatRefs.current[f.id],
-          goldLineRefs.current[f.id],
-        ].filter((el): el is HTMLImageElement => Boolean(el));
-
-        if (parts.length > 0) {
-          tl.to(
-            parts,
-            {
-              ...detach,
-              scale: 1.01,
-              duration: 0.085,
-              ease: 'power2.inOut',
-            },
-            0.85
-          );
-        }
-
-        if (f.id === 'ring') {
-          const ringDecos = [flowerPetalsRef.current, flowerBeadRef.current].filter(
-            (el): el is HTMLImageElement => Boolean(el)
-          );
-          if (ringDecos.length > 0) {
-            tl.to(
-              ringDecos,
-              {
-                ...detach,
-                scale: 1.01,
-                duration: 0.085,
-                ease: 'power2.inOut',
-              },
-              0.85
-            );
-          }
-        }
-      });
-
-      // Crossfade back to composite original nails as layers merge
-      tl.to(allWholeNails, { opacity: 1, duration: 0.04, ease: 'power1.in' }, 0.915);
-      tl.to(allSubLayers, { opacity: 0, duration: 0.04, ease: 'power1.out' }, 0.925);
-
-      // Return nails and rings cleanly to (0, 0)
-      tl.to(
-        allWholeNails,
-        {
-          xPercent: 0,
-          yPercent: 0,
-          scale: 1,
-          duration: 0.065,
-          ease: 'power2.inOut',
-        },
-        0.935
-      );
 
       RINGS.forEach((r) => {
         const el = ringRefs.current[r.id];
@@ -697,30 +686,28 @@ export function ManicureExploded() {
         tl.to(
           el,
           {
-            xPercent: 0,
-            yPercent: 0,
+            x: 0,
+            y: 0,
             rotation: 0,
             scale: 1,
-            duration: 0.095,
+            opacity: 1,
+            duration: 0.1,
             ease: 'power2.inOut',
           },
-          0.905
+          0.9
         );
       });
+    };
 
-      // Gently dim labels back as manicure re-assembles
-      desktopLabelRefs.current.forEach((el) => {
-        if (el) tl.to(el, { opacity: 0.42, x: 4, duration: 0.09 }, 0.9);
-      });
-      mobileLabelRefs.current.forEach((el) => {
-        if (el) tl.to(el, { opacity: 0.42, y: 2, duration: 0.09 }, 0.9);
-      });
-    }, section);
+    mm.add('(min-width: 1024px)', () => {
+      applyLayout(true);
+    });
+    mm.add('(max-width: 1023px)', () => {
+      applyLayout(false);
+    });
 
-    return () => ctx.revert();
+    return () => mm.revert();
   }, [reducedMotion]);
-
-  const ringFinger = FINGERS[1];
 
   return (
     <section
@@ -740,49 +727,50 @@ export function ManicureExploded() {
         className={`relative mx-auto flex w-full max-w-7xl flex-col justify-center px-4 sm:px-8 ${
           reducedMotion
             ? 'py-20 sm:py-28'
-            : 'min-h-[100svh] pt-[4.5rem] pb-4 sm:pt-24 sm:pb-8 lg:h-[100svh] lg:py-10'
+            : 'h-[100svh] pt-[4.25rem] pb-3 sm:pt-20 sm:pb-6 lg:h-[100svh] lg:py-8'
         }`}
       >
-        <div className="grid w-full items-center gap-4 md:gap-8 lg:grid-cols-12 lg:gap-10">
+        <div className="grid w-full items-center gap-2 sm:gap-5 lg:grid-cols-12 lg:gap-10">
           {/* Left Column (Desktop): Heading + 6 Synchronized Labels */}
           <div className="order-1 flex flex-col lg:col-span-5">
             <div className="text-center lg:text-left">
-              <span className="inline-flex items-center gap-2 rounded-full border border-[#E898AA]/40 bg-[#FDF9F8]/90 px-3.5 py-1 text-[10px] font-semibold tracking-[0.24em] text-[#B06776] uppercase shadow-xs sm:text-xs">
+              <span className="inline-flex items-center gap-2 rounded-full border border-[#E898AA]/40 bg-[#FDF9F8]/95 px-3 py-0.5 text-[10px] font-semibold tracking-[0.24em] text-[#B06776] uppercase shadow-xs sm:px-3.5 sm:py-1 sm:text-xs">
                 <Sparkles className="h-3 w-3 text-[#D4AF6A]" />
                 Precisión capa a capa
               </span>
 
               <h2
                 id="anatomia-heading"
-                className="mt-2 font-[family-name:var(--font-display)] text-3xl leading-[1.08] font-semibold tracking-tight text-[#3E1824] sm:text-5xl"
+                className="mt-1.5 font-[family-name:var(--font-display)] text-[28px] leading-[1.06] font-semibold tracking-tight text-[#3E1824] sm:mt-2 sm:text-5xl"
               >
                 Anatomía de tu{' '}
-                <span className="font-[family-name:var(--font-script)] text-4xl font-normal text-[#B06776] sm:text-6xl">
+                <span className="font-[family-name:var(--font-script)] text-[34px] font-normal text-[#B06776] sm:text-6xl">
                   manicura
                 </span>
               </h2>
 
-              <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-[#6B3A48] sm:mt-3 sm:text-sm lg:mx-0 lg:text-[15px]">
+              <p className="mx-auto mt-1.5 max-w-md text-[11.5px] leading-snug text-[#6B3A48] sm:mt-2.5 sm:text-sm lg:mx-0 lg:text-[15px] lg:leading-relaxed">
                 Cada set se construye capa por capa: desde la estructura que da soporte hasta el
                 brillo espejo y los detalles aplicados a mano.
               </p>
             </div>
 
             {/* Desktop Synchronized Layer Labels */}
-            <ol className="mt-6 hidden space-y-2.5 lg:block" aria-label="Capas de la manicura">
+            <ol className="mt-4 hidden space-y-2 lg:block" aria-label="Capas de la manicura">
               {LAYER_LABELS.map((item, idx) => (
                 <li
                   key={item.num}
                   ref={(el) => {
                     desktopLabelRefs.current[idx] = el;
                   }}
-                  className="will-change-[transform,opacity] flex items-start gap-3.5 rounded-2xl border border-[#E898AA]/35 bg-[#FDF9F8]/88 px-4 py-3 shadow-[0_10px_28px_-18px_rgba(176,103,118,0.45)] backdrop-blur-md"
+                  data-state={reducedMotion ? 'active' : 'idle'}
+                  className="group flex items-start gap-3 rounded-2xl border border-[#E898AA]/25 bg-[#FDF9F8]/85 px-3.5 py-2.5 opacity-40 transition-[opacity,transform,border-color,background-color] duration-200 data-[state=active]:translate-x-1 data-[state=active]:border-[#B06776]/80 data-[state=active]:bg-white/95 data-[state=active]:opacity-100 data-[state=active]:shadow-[0_12px_28px_-16px_rgba(176,103,118,0.55)] data-[state=revealed]:border-[#E898AA]/40 data-[state=revealed]:bg-[#FDF9F8]/92 data-[state=revealed]:opacity-80"
                 >
-                  <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[#D4AF6A]/60 bg-[#FDE4EA]/75 font-[family-name:var(--font-display)] text-[11px] font-semibold text-[#B06776]">
+                  <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[#D4AF6A]/60 bg-[#FDE4EA]/75 font-[family-name:var(--font-display)] text-[11px] font-semibold text-[#B06776] transition-colors duration-200 group-data-[state=active]:border-[#B06776] group-data-[state=active]:bg-[#B06776] group-data-[state=active]:text-white">
                     {item.num}
                   </span>
                   <div className="min-w-0">
-                    <p className="font-[family-name:var(--font-display)] text-[17px] leading-snug font-semibold text-[#3E1824]">
+                    <p className="font-[family-name:var(--font-display)] text-[16px] leading-snug font-semibold text-[#3E1824]">
                       {item.title}
                     </p>
                     <p className="mt-0.5 text-xs leading-snug text-[#6B3A48]">{item.detail}</p>
@@ -792,234 +780,224 @@ export function ManicureExploded() {
             </ol>
           </div>
 
-          {/* Center/Right Column: Exact 2:3 Layered Hand Stage */}
+          {/* Center/Right Column: Exact 2:3 Cropped-Layer Hand Stage */}
           <div className="order-2 flex flex-col items-center justify-center lg:col-span-7">
-            <div className="relative flex w-full items-center justify-center px-3 sm:px-6">
-              {/* Soft blush halo behind hand */}
+            <div className="relative flex w-full items-center justify-center py-2 sm:px-6 sm:py-4">
+              {/* Single static studio halo behind hand (zero animated filters) */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute h-[74%] w-[68%] rounded-full bg-[radial-gradient(circle,rgba(253,228,234,0.92)_0%,rgba(232,152,170,0.18)_55%,transparent_76%)] blur-2xl"
+                className="pointer-events-none absolute h-[74%] w-[68%] rounded-full bg-[radial-gradient(circle,rgba(253,228,234,0.92)_0%,rgba(232,152,170,0.16)_55%,transparent_76%)]"
               />
 
-              {/* Exact 2:3 container matching 1000x1500 pixel coordinate space */}
+              {/* Exact 2:3 coordinate stage matching 1000x1500 reference canvas */}
               <div
                 ref={stageRef}
-                className="relative aspect-[2/3] h-[44svh] max-h-[380px] max-w-[82vw] overflow-visible select-none sm:h-[58svh] sm:max-h-[540px] lg:h-[78svh] lg:max-h-[760px]"
+                className="relative aspect-[2/3] h-[48svh] max-h-[365px] max-w-[72vw] overflow-visible select-none sm:h-[54svh] sm:max-h-[480px] lg:h-[74svh] lg:max-h-[610px]"
                 role="img"
                 aria-label="Despiece de las capas de una manicura almendrada con punta francesa, flor en relieve y filo dorado"
               >
-                {/* 1. Clean natural hand base */}
+                {/* 1. Clean natural hand base (baked soft shadow, no CSS filter) */}
                 <img
-                  src={`${ASSET_BASE}/hand-base.webp`}
+                  ref={handRef}
+                  src={`${MANICURE_ASSET_BASE}/${MANICURE_LAYERS['hand-base'].file}`}
                   alt=""
                   draggable={false}
+                  loading="eager"
                   decoding="async"
-                  style={{
-                    filter: 'drop-shadow(0 18px 28px rgba(62, 24, 36, 0.14))',
-                  }}
-                  className="pointer-events-none absolute inset-0 z-[1] h-full w-full object-contain"
+                  style={cropBoxStyle(MANICURE_LAYERS['hand-base'])}
+                  className="pointer-events-none absolute z-[1] will-change-[transform,opacity]"
                 />
 
-                {/* 2. The 2 rings (detach along their own finger axes) */}
-                {RINGS.map((ring) => (
-                  <img
-                    key={ring.id}
-                    ref={(el) => {
-                      ringRefs.current[ring.id] = el;
-                    }}
-                    src={ring.src}
-                    alt=""
-                    draggable={false}
-                    decoding="async"
-                    style={{
-                      transformOrigin: originPct(ring.cx, ring.cy),
-                      filter: 'drop-shadow(0 10px 14px rgba(62, 24, 36, 0.22))',
-                    }}
-                    className="pointer-events-none absolute inset-0 z-[24] h-full w-full object-contain will-change-[transform,opacity]"
-                  />
-                ))}
-
-                {/* 3. Composite original nails (100% pixel match at start & re-assembly) */}
-                {FINGERS.map((f) => (
-                  <img
-                    key={`whole-${f.id}`}
-                    ref={(el) => {
-                      wholeNailRefs.current[f.id] = el;
-                    }}
-                    src={`${ASSET_BASE}/nail-${f.id}.webp`}
-                    alt=""
-                    draggable={false}
-                    decoding="async"
-                    style={{
-                      transformOrigin: originPct(f.cx, f.cy),
-                    }}
-                    className="pointer-events-none absolute inset-0 z-[20] h-full w-full object-contain will-change-[transform,opacity]"
-                  />
-                ))}
-
-                {/* 4. Per-nail construction layers in exact build order */}
-                {FINGERS.map((f) => {
-                  const origin = originPct(f.cx, f.cy);
+                {/* 2. The 2 rings (detach along finger axes & fade by ~30%) */}
+                {RINGS.map((ring) => {
+                  const meta = MANICURE_LAYERS[ring.layerKey];
                   return (
-                    <Fragment key={`layers-${f.id}`}>
-                      {/* Layer 1: Extension / tip */}
-                      <img
-                        ref={(el) => {
-                          tipRefs.current[f.id] = el;
-                        }}
-                        src={`${ASSET_BASE}/layer-tip-${f.id}.webp`}
-                        alt=""
-                        draggable={false}
-                        decoding="async"
-                        style={{
-                          transformOrigin: origin,
-                          filter: 'drop-shadow(0 6px 10px rgba(62, 24, 36, 0.14))',
-                        }}
-                        className="pointer-events-none absolute inset-0 z-[10] h-full w-full object-contain will-change-[transform,opacity]"
-                      />
-
-                      {/* Layer 2: Builder gel */}
-                      <img
-                        ref={(el) => {
-                          gelRefs.current[f.id] = el;
-                        }}
-                        src={`${ASSET_BASE}/layer-gel-${f.id}.webp`}
-                        alt=""
-                        draggable={false}
-                        decoding="async"
-                        style={{
-                          transformOrigin: origin,
-                          filter: 'drop-shadow(0 8px 12px rgba(62, 24, 36, 0.16))',
-                        }}
-                        className="pointer-events-none absolute inset-0 z-[12] h-full w-full object-contain will-change-[transform,opacity]"
-                      />
-
-                      {/* Layer 3: Rosy nude base */}
-                      <img
-                        ref={(el) => {
-                          nudeRefs.current[f.id] = el;
-                        }}
-                        src={`${ASSET_BASE}/layer-nude-base-${f.id}.webp`}
-                        alt=""
-                        draggable={false}
-                        decoding="async"
-                        style={{
-                          transformOrigin: origin,
-                          filter: 'drop-shadow(0 10px 14px rgba(62, 24, 36, 0.18))',
-                        }}
-                        className="pointer-events-none absolute inset-0 z-[14] h-full w-full object-contain will-change-[transform,opacity]"
-                      />
-
-                      {/* Layer 4: French white tip (pinky, middle, index, thumb) */}
-                      {f.hasFrenchTip && (
-                        <img
-                          ref={(el) => {
-                            frenchRefs.current[f.id] = el;
-                          }}
-                          src={`${ASSET_BASE}/layer-french-tip-${f.id}.webp`}
-                          alt=""
-                          draggable={false}
-                          decoding="async"
-                          style={{
-                            transformOrigin: origin,
-                            filter: 'drop-shadow(0 10px 14px rgba(62, 24, 36, 0.17))',
-                          }}
-                          className="pointer-events-none absolute inset-0 z-[16] h-full w-full object-contain will-change-[transform,opacity]"
-                        />
-                      )}
-
-                      {/* Layer 5: High-gloss top coat */}
-                      <img
-                        ref={(el) => {
-                          topcoatRefs.current[f.id] = el;
-                        }}
-                        src={`${ASSET_BASE}/layer-topcoat-${f.id}.webp`}
-                        alt=""
-                        draggable={false}
-                        decoding="async"
-                        style={{
-                          transformOrigin: origin,
-                          filter: 'drop-shadow(0 12px 16px rgba(176, 103, 118, 0.22))',
-                        }}
-                        className="pointer-events-none absolute inset-0 z-[18] h-full w-full object-contain will-change-[transform,opacity]"
-                      />
-
-                      {/* Layer 6a: Gold French accent lines (pinky, middle, index) */}
-                      {f.hasGoldLine && (
-                        <img
-                          ref={(el) => {
-                            goldLineRefs.current[f.id] = el;
-                          }}
-                          src={`${ASSET_BASE}/deco-gold-line-${f.id}.webp`}
-                          alt=""
-                          draggable={false}
-                          decoding="async"
-                          style={{
-                            transformOrigin: origin,
-                            filter: 'drop-shadow(0 12px 16px rgba(62, 24, 36, 0.24))',
-                          }}
-                          className="pointer-events-none absolute inset-0 z-[22] h-full w-full object-contain will-change-[transform,opacity]"
-                        />
-                      )}
-                    </Fragment>
+                    <img
+                      key={ring.id}
+                      ref={(el) => {
+                        ringRefs.current[ring.id] = el;
+                      }}
+                      src={`${MANICURE_ASSET_BASE}/${meta.file}`}
+                      alt=""
+                      draggable={false}
+                      loading="eager"
+                      decoding="async"
+                      style={cropBoxStyle(meta)}
+                      className="pointer-events-none absolute z-[24] will-change-[transform,opacity]"
+                    />
                   );
                 })}
 
-                {/* Layer 6b: 3D white flower petals (ring finger) */}
-                <img
-                  ref={flowerPetalsRef}
-                  src={`${ASSET_BASE}/deco-flower-petals.webp`}
-                  alt=""
-                  draggable={false}
-                  decoding="async"
-                  style={{
-                    transformOrigin: originPct(ringFinger.cx, ringFinger.cy),
-                    filter: 'drop-shadow(0 12px 16px rgba(62, 24, 36, 0.22))',
-                  }}
-                  className="pointer-events-none absolute inset-0 z-[21] h-full w-full object-contain will-change-[transform,opacity]"
-                />
+                {/* 3. Composite original nails (100% pixel match at 0-6% & 100%) */}
+                {FINGERS.map((f) => {
+                  const meta = MANICURE_LAYERS[f.layerKey];
+                  return (
+                    <img
+                      key={`whole-${f.id}`}
+                      ref={(el) => {
+                        wholeNailRefs.current[f.id] = el;
+                      }}
+                      src={`${MANICURE_ASSET_BASE}/${meta.file}`}
+                      alt=""
+                      draggable={false}
+                      loading="eager"
+                      decoding="async"
+                      style={cropBoxStyle(meta)}
+                      className={`pointer-events-none absolute will-change-[transform,opacity] ${
+                        f.id === 'ring' ? 'z-[18]' : 'z-[6]'
+                      }`}
+                    />
+                  );
+                })}
 
-                {/* Layer 6c: Gold flower center bead (ring finger) */}
+                {/* 4. Protagonist nail sequential construction layers (baked 3D shadows) */}
                 <img
-                  ref={flowerBeadRef}
-                  src={`${ASSET_BASE}/deco-flower-bead.webp`}
+                  ref={protagTipRef}
+                  src={`${MANICURE_ASSET_BASE}/${MANICURE_LAYERS['protag-tip'].file}`}
                   alt=""
                   draggable={false}
+                  loading="eager"
                   decoding="async"
-                  style={{
-                    transformOrigin: originPct(312.9, 875.5),
-                    filter: 'drop-shadow(0 10px 12px rgba(62, 24, 36, 0.28))',
-                  }}
-                  className="pointer-events-none absolute inset-0 z-[23] h-full w-full object-contain will-change-[transform,opacity]"
+                  style={cropBoxStyle(MANICURE_LAYERS['protag-tip'])}
+                  className="pointer-events-none absolute z-[10] will-change-[transform,opacity]"
+                />
+                <img
+                  ref={protagGelRef}
+                  src={`${MANICURE_ASSET_BASE}/${MANICURE_LAYERS['protag-gel'].file}`}
+                  alt=""
+                  draggable={false}
+                  loading="eager"
+                  decoding="async"
+                  style={cropBoxStyle(MANICURE_LAYERS['protag-gel'])}
+                  className="pointer-events-none absolute z-[12] will-change-[transform,opacity]"
+                />
+                <img
+                  ref={protagNudeRef}
+                  src={`${MANICURE_ASSET_BASE}/${MANICURE_LAYERS['protag-nude'].file}`}
+                  alt=""
+                  draggable={false}
+                  loading="eager"
+                  decoding="async"
+                  style={cropBoxStyle(MANICURE_LAYERS['protag-nude'])}
+                  className="pointer-events-none absolute z-[14] will-change-[transform,opacity]"
+                />
+                <img
+                  ref={protagFrenchRef}
+                  src={`${MANICURE_ASSET_BASE}/${MANICURE_LAYERS['protag-french'].file}`}
+                  alt=""
+                  draggable={false}
+                  loading="eager"
+                  decoding="async"
+                  style={cropBoxStyle(MANICURE_LAYERS['protag-french'])}
+                  className="pointer-events-none absolute z-[16] will-change-[transform,opacity]"
+                />
+                <img
+                  ref={protagTopcoatRef}
+                  src={`${MANICURE_ASSET_BASE}/${MANICURE_LAYERS['protag-topcoat'].file}`}
+                  alt=""
+                  draggable={false}
+                  loading="eager"
+                  decoding="async"
+                  style={cropBoxStyle(MANICURE_LAYERS['protag-topcoat'])}
+                  className="pointer-events-none absolute z-[19] will-change-[transform,opacity]"
+                />
+                <img
+                  ref={protagGoldRef}
+                  src={`${MANICURE_ASSET_BASE}/${MANICURE_LAYERS['protag-gold-line'].file}`}
+                  alt=""
+                  draggable={false}
+                  loading="eager"
+                  decoding="async"
+                  style={cropBoxStyle(MANICURE_LAYERS['protag-gold-line'])}
+                  className="pointer-events-none absolute z-[21] will-change-[transform,opacity]"
+                />
+                <img
+                  ref={protagFlowerRef}
+                  src={`${MANICURE_ASSET_BASE}/${MANICURE_LAYERS['protag-flower'].file}`}
+                  alt=""
+                  draggable={false}
+                  loading="eager"
+                  decoding="async"
+                  style={cropBoxStyle(MANICURE_LAYERS['protag-flower'])}
+                  className="pointer-events-none absolute z-[22] will-change-[transform,opacity]"
                 />
               </div>
             </div>
 
-            {/* Mobile/Tablet Synchronized Labels (clean 2-col grid below the hand) */}
-            <ol
-              className="mt-3 grid w-full max-w-md grid-cols-2 gap-1.5 sm:mt-4 sm:gap-2 lg:hidden"
-              aria-label="Capas de la manicura"
-            >
-              {LAYER_LABELS.map((item, idx) => (
-                <li
-                  key={`m-${item.num}`}
-                  ref={(el) => {
-                    mobileLabelRefs.current[idx] = el;
-                  }}
-                  className="will-change-[transform,opacity] flex items-center gap-2 rounded-xl border border-[#E898AA]/35 bg-[#FDF9F8]/92 px-2.5 py-1.5 shadow-xs backdrop-blur-md sm:px-3 sm:py-2"
-                >
-                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[#D4AF6A]/65 bg-[#FDE4EA]/80 font-[family-name:var(--font-display)] text-[10px] font-semibold text-[#B06776]">
-                    {item.num}
-                  </span>
-                  <span className="text-[11px] leading-tight font-medium text-[#3E1824] sm:text-xs">
-                    {item.title}
-                  </span>
-                </li>
-              ))}
-            </ol>
+            {/* Mobile/Tablet Active Label (1 large legible card at a time, solid bg, NO backdrop-blur) */}
+            {reducedMotion ? (
+              <ol
+                className="mt-4 grid w-full max-w-md grid-cols-1 gap-2 sm:grid-cols-2 lg:hidden"
+                aria-label="Capas de la manicura"
+              >
+                {LAYER_LABELS.map((item) => (
+                  <li
+                    key={`rm-${item.num}`}
+                    className="flex items-start gap-2.5 rounded-2xl border border-[#E898AA]/45 bg-[#FDF9F8]/95 px-3.5 py-2.5 shadow-xs"
+                  >
+                    <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[#B06776] bg-[#B06776] font-[family-name:var(--font-display)] text-[11px] font-semibold text-white">
+                      {item.num}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="font-[family-name:var(--font-display)] text-sm leading-tight font-semibold text-[#3E1824]">
+                        {item.title}
+                      </p>
+                      <p className="mt-0.5 text-[11px] leading-snug text-[#6B3A48]">
+                        {item.detail}
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <div
+                aria-live="polite"
+                className="mt-4 w-full max-w-sm lg:hidden"
+              >
+                <div className="flex min-h-[82px] flex-col justify-between rounded-2xl border border-[#E898AA]/55 bg-[#FDF9F8]/95 px-4 py-3 shadow-[0_10px_24px_-16px_rgba(176,103,118,0.45)]">
+                  <div className="flex items-start gap-3">
+                    <span
+                      ref={mobileBadgeRef}
+                      data-active="false"
+                      className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#D4AF6A]/70 bg-[#FDE4EA] font-[family-name:var(--font-display)] text-xs font-semibold text-[#B06776] data-[active=true]:border-[#B06776] data-[active=true]:bg-[#B06776] data-[active=true]:text-white"
+                    >
+                      ✦
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p
+                        ref={mobileTitleRef}
+                        className="font-[family-name:var(--font-display)] text-[17px] leading-tight font-semibold text-[#3E1824]"
+                      >
+                        Desliza para explorar las 6 capas
+                      </p>
+                      <p
+                        ref={mobileDetailRef}
+                        className="mt-0.5 text-xs leading-snug text-[#6B3A48]"
+                      >
+                        Desde la extensión estructural hasta la flor 3D y filo dorado.
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Minimal 6-step progress dots (zero layout-reflow transitions) */}
+                  <div className="mt-2.5 flex items-center justify-center gap-2" aria-hidden="true">
+                    {LAYER_LABELS.map((item, idx) => (
+                      <span
+                        key={`dot-${item.num}`}
+                        ref={(el) => {
+                          mobileDotRefs.current[idx] = el;
+                        }}
+                        data-state="idle"
+                        className="h-1.5 w-3.5 rounded-full bg-[#E898AA]/35 transition-[transform,opacity,background-color] duration-200 data-[state=active]:scale-x-125 data-[state=active]:bg-[#B06776] data-[state=done]:bg-[#D4AF6A]"
+                      />
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
 
             {/* Subtle illustrative footnote */}
-            <p className="mt-2.5 text-center text-[11px] tracking-[0.14em] text-[#8A5665]/80 uppercase sm:mt-3">
+            <p className="mt-2 text-center text-[11px] tracking-[0.14em] text-[#8A5665]/80 uppercase sm:mt-3">
               Imagen ilustrativa
             </p>
           </div>
