@@ -45,25 +45,14 @@ export function Preloader() {
             </motion.svg>
 
             {/* Animated Wordmark Reveal (#161) */}
-            <motion.h1
-              initial={{ opacity: 0, letterSpacing: '0.45em', y: 12 }}
-              animate={{ opacity: 1, letterSpacing: '0.16em', y: 0 }}
+            <motion.img
+              src="assets/brand/logo/logo-transparente-wordmark.png"
+              alt="MINJIN GLAM STUDIO"
+              initial={{ opacity: 0, y: 12, scale: 0.94 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
               transition={{ duration: 0.75, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
-              className="font-[family-name:var(--font-display)] text-5xl font-medium text-[#E08A9F] sm:text-6xl"
-            >
-              MINJIN
-            </motion.h1>
-
-            <motion.div
-              initial={{ opacity: 0, scaleX: 0.6 }}
-              animate={{ opacity: 1, scaleX: 1 }}
-              transition={{ duration: 0.65, delay: 0.35 }}
-              className="mt-2 flex items-center gap-3 text-[11px] font-medium tracking-[0.34em] text-[#B06776] uppercase"
-            >
-              <span className="h-px w-8 bg-[#E898AA]" />
-              <span>GLAM STUDIO</span>
-              <span className="h-px w-8 bg-[#E898AA]" />
-            </motion.div>
+              className="h-24 w-auto sm:h-28"
+            />
 
             {/* Loading Progress Shimmer (#140) */}
             <div className="mt-8 h-[2px] w-44 overflow-hidden rounded-full bg-[#FDE4EA]">

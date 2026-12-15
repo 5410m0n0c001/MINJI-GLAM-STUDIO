@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { InaugurationVideo } from './components/InaugurationVideo';
 import { AnimatePresence, motion, useInView } from 'framer-motion';
 import {
   Sparkles,
@@ -29,7 +30,6 @@ import { EditorialLookbook } from './components/EditorialLookbook';
 import { PoliciesMorph3D } from './components/PoliciesMorph3D';
 import {
   FAQ_ITEMS,
-  OFFICIAL_BRAND_GALLERY,
   PROMO_ITEMS,
   SERVICES,
   STUDIO_INFO,
@@ -79,7 +79,6 @@ function AnimatedCounter({
   );
 }
 
-const HERO_LETTERS = STUDIO_INFO.brandName.split('');
 const MARQUEE_TOKENS = [
   'PROMOCIONES X INAUGURACIÓN',
   'GEL + RUBBER $150',
@@ -148,34 +147,18 @@ export function App() {
 
             {/* Kinetic Split-Text Brand Wordmark (#79, #81, #82, #92) */}
             <div className="mt-7">
-              <h1 className="flex flex-wrap items-baseline font-[family-name:var(--font-display)] text-7xl font-medium tracking-[0.12em] sm:text-8xl lg:text-[7.2rem] lg:leading-[0.95]">
-                {HERO_LETTERS.map((char, idx) => (
-                  <motion.span
-                    key={`${char}-${idx}`}
-                    initial={{ opacity: 0, y: 42, filter: 'blur(8px)' }}
-                    animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                    transition={{
-                      duration: 0.7,
-                      delay: 1.2 + idx * 0.07,
-                      ease: [0.22, 1, 0.36, 1],
-                    }}
-                    className="text-shimmer-glam inline-block"
-                  >
-                    {char}
-                  </motion.span>
-                ))}
+              <h1>
+                <span className="sr-only">{`${STUDIO_INFO.brandName} ${STUDIO_INFO.subtitle}`}</span>
+                <motion.img
+                  src="assets/brand/logo/logo-transparente-wordmark.png"
+                  alt=""
+                  aria-hidden="true"
+                  initial={{ opacity: 0, y: 36, filter: 'blur(8px)' }}
+                  animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                  transition={{ duration: 0.9, delay: 1.2, ease: [0.22, 1, 0.36, 1] }}
+                  className="h-auto w-full max-w-[34rem]"
+                />
               </h1>
-
-              <motion.div
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.7, delay: 1.65 }}
-                className="mt-3 flex items-center gap-4 text-xs font-semibold tracking-[0.38em] text-[#B06776] uppercase sm:text-sm"
-              >
-                <span className="h-px w-10 bg-gradient-to-r from-transparent to-[#E898AA] sm:w-14" />
-                <span>{STUDIO_INFO.subtitle}</span>
-                <span className="h-px w-10 bg-gradient-to-l from-transparent to-[#E898AA] sm:w-14" />
-              </motion.div>
             </div>
 
             {/* Slogan + Value Proposition */}
@@ -382,16 +365,6 @@ export function App() {
                       {promo.badge}
                     </span>
 
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setLightboxImage({ src: promo.flyerImage, title: `${promo.title} — Flyer Oficial` })
-                      }
-                      className="absolute right-4 bottom-4 inline-flex items-center gap-1.5 rounded-full border border-white/50 bg-black/45 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-md transition hover:bg-[#B06776]"
-                    >
-                      <Eye className="h-3.5 w-3.5" />
-                      Ver flyer
-                    </button>
                   </div>
 
                   {/* Promo Body */}
@@ -456,6 +429,8 @@ export function App() {
           </div>
         </div>
       </section>
+
+      <InaugurationVideo />
 
       {/* ============================================================
           3.5 SCROLL-DRIVEN PINK GLOVES & "¡ESTAMOS ABIERTOS!" SHOWCASE
@@ -646,12 +621,12 @@ export function App() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ duration: 0.65 }}
-                className="group relative overflow-hidden rounded-[2rem] border border-[#E898AA]/30 shadow-lg"
+                className="group relative overflow-hidden rounded-[2rem] border border-[#E898AA]/30 shadow-lg sm:col-span-2"
               >
                 <img
                   src="assets/generated/lashes-wispy-glam.jpg"
                   alt="Pestañas Wispy estilo K-Beauty MINJIN"
-                  className="h-72 w-full object-cover transition-transform duration-700 group-hover:scale-108 sm:h-full"
+                  className="h-72 w-full object-cover transition-transform duration-700 group-hover:scale-108 sm:h-80"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#3E1824]/80 via-transparent to-transparent" />
                 <div className="absolute right-5 bottom-5 left-5 text-white">
@@ -661,47 +636,6 @@ export function App() {
                   <p className="mt-2 font-[family-name:var(--font-display)] text-2xl font-semibold">
                     Pestañas Wispy & Cat-Eye
                   </p>
-                </div>
-              </motion.div>
-
-              {/* Official Brand Flyers Mini Showcase */}
-              <motion.div
-                initial={{ opacity: 0, y: 24 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.65, delay: 0.1 }}
-                className="glass-coquette flex flex-col justify-between rounded-[2rem] p-5"
-              >
-                <div>
-                  <span className="text-[11px] font-semibold tracking-[0.2em] text-[#B06776] uppercase">
-                    Material Oficial
-                  </span>
-                  <h3 className="mt-1 font-[family-name:var(--font-display)] text-2xl font-semibold text-[#3E1824]">
-                    Flyers de Inauguración
-                  </h3>
-                  <p className="mt-1 text-xs text-[#6B3A48]">
-                    Toca cualquiera para verlo en pantalla completa.
-                  </p>
-                </div>
-
-                <div className="mt-4 grid grid-cols-2 gap-2.5">
-                  {OFFICIAL_BRAND_GALLERY.map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => setLightboxImage({ src: item.src, title: item.title })}
-                      className="group relative aspect-square overflow-hidden rounded-2xl border border-[#E898AA]/30 bg-white"
-                    >
-                      <img
-                        src={item.src}
-                        alt={item.title}
-                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110"
-                      />
-                      <div className="absolute inset-0 flex items-center justify-center bg-[#3E1824]/0 transition group-hover:bg-[#3E1824]/35">
-                        <Eye className="h-5 w-5 text-white opacity-0 transition group-hover:opacity-100" />
-                      </div>
-                    </button>
-                  ))}
                 </div>
               </motion.div>
 
@@ -756,15 +690,9 @@ export function App() {
               <div className="lg:col-span-5">
                 <TiltCard maxTilt={7} className="overflow-hidden rounded-[2rem] border-4 border-white shadow-[0_24px_60px_-18px_rgba(176,103,118,0.45)]">
                   <img
-                    src="assets/brand/flyer-diciembre.jpeg"
-                    alt="Agenda abierta para Diciembre — MINJIN GLAM STUDIO"
-                    className="w-full cursor-pointer object-cover"
-                    onClick={() =>
-                      setLightboxImage({
-                        src: 'assets/brand/flyer-diciembre.jpeg',
-                        title: 'Agenda Abierta para Diciembre — MINJIN GLAM STUDIO',
-                      })
-                    }
+                    src="assets/studio/estacion-manicure.jpg"
+                    alt="Estación de manicure de MINJIN GLAM STUDIO en Cuernavaca"
+                    className="aspect-[4/5] w-full object-cover"
                   />
                 </TiltCard>
               </div>
@@ -937,12 +865,11 @@ export function App() {
         <div className="mx-auto max-w-7xl px-5 sm:px-8">
           <div className="grid gap-10 md:grid-cols-3 md:items-center">
             <div>
-              <p className="font-[family-name:var(--font-display)] text-4xl font-medium tracking-[0.14em] text-[#F4A9BD]">
-                {STUDIO_INFO.brandName}
-              </p>
-              <p className="mt-1 text-[10px] font-semibold tracking-[0.34em] text-[#FDE4EA]/75 uppercase">
-                — {STUDIO_INFO.subtitle} —
-              </p>
+              <img
+                src="assets/brand/logo/logo-transparente-wordmark.png"
+                alt={`${STUDIO_INFO.brandName} ${STUDIO_INFO.subtitle}`}
+                className="h-16 w-auto"
+              />
               <p className="mt-3 text-xs text-[#FDE4EA]/70">{STUDIO_INFO.slogan}</p>
             </div>
 

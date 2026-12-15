@@ -40,14 +40,11 @@ export function Navbar({ onOpenBooking }: NavbarProps) {
             <span className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-[#FDE4EA] to-[#F9B8CE] text-[#B06776] shadow-inner transition-transform duration-300 group-hover:rotate-12">
               <Sparkles className="h-4 w-4" />
             </span>
-            <div className="leading-none">
-              <span className="block font-[family-name:var(--font-display)] text-2xl font-semibold tracking-[0.14em] text-[#B06776]">
-                {STUDIO_INFO.brandName}
-              </span>
-              <span className="block text-[9px] font-semibold tracking-[0.3em] text-[#B06776]/80 uppercase">
-                {STUDIO_INFO.subtitle}
-              </span>
-            </div>
+            <img
+              src="assets/brand/logo/logo-transparente-wordmark.png"
+              alt={`${STUDIO_INFO.brandName} ${STUDIO_INFO.subtitle}`}
+              className="h-9 w-auto sm:h-10"
+            />
           </a>
 
           {/* Desktop Links */}
