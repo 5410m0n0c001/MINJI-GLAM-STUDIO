@@ -3,11 +3,21 @@ import { AnimatePresence, motion } from 'framer-motion';
 
 export function Preloader() {
   const [visible, setVisible] = useState(true);
+  const [ready, setReady] = useState(false);
 
+  // Los navegadores solo permiten sonido tras una acción del visitante:
+  // la cortina espera el toque en "Entrar", que activa el audio del video.
   useEffect(() => {
-    const timer = window.setTimeout(() => setVisible(false), 1250);
+    const timer = window.setTimeout(() => setReady(true), 1250);
     return () => window.clearTimeout(timer);
   }, []);
+
+  useEffect(() => {
+    document.body.style.overflow = visible ? 'hidden' : '';
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [visible]);
 
   return (
     <AnimatePresence>
@@ -54,8 +64,24 @@ export function Preloader() {
               className="h-24 w-auto sm:h-28"
             />
 
+            {/* Botón de entrada: el toque habilita el sonido del sitio */}
+            <AnimatePresence>
+              {ready && (
+                <motion.button
+                  type="button"
+                  onClick={() => setVisible(false)}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+                  className="mt-8 rounded-full bg-[#B06776] px-9 py-3 text-sm font-semibold tracking-[0.22em] text-white uppercase shadow-[0_14px_34px_-12px_rgba(176,103,118,0.7)] transition hover:bg-[#3E1824]"
+                >
+                  Entrar ♡
+                </motion.button>
+              )}
+            </AnimatePresence>
+
             {/* Loading Progress Shimmer (#140) */}
-            <div className="mt-8 h-[2px] w-44 overflow-hidden rounded-full bg-[#FDE4EA]">
+            <div className={`mt-8 h-[2px] w-44 overflow-hidden rounded-full bg-[#FDE4EA] ${ready ? 'hidden' : ''}`}>
               <motion.div
                 initial={{ x: '-100%' }}
                 animate={{ x: '0%' }}

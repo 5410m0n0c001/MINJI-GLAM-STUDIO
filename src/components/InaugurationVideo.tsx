@@ -45,6 +45,7 @@ export function InaugurationVideo() {
   const playerRef = useRef<YTPlayer | null>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const userChoseRef = useRef(false);
+  const soundRequestedRef = useRef(false);
   const [muted, setMuted] = useState(true);
 
   useEffect(() => {
@@ -65,7 +66,13 @@ export function InaugurationVideo() {
         },
         events: {
           onReady: (e: { target: YTPlayer }) => {
-            e.target.mute();
+            if (soundRequestedRef.current && !userChoseRef.current) {
+              e.target.unMute();
+              e.target.setVolume(80);
+              setMuted(false);
+            } else {
+              e.target.mute();
+            }
             e.target.playVideo();
           },
         },
@@ -73,8 +80,10 @@ export function InaugurationVideo() {
     });
 
     const enableSound = (e: Event) => {
+      if (userChoseRef.current || buttonRef.current?.contains(e.target as Node)) return;
+      soundRequestedRef.current = true;
       const p = playerRef.current;
-      if (!p || userChoseRef.current || buttonRef.current?.contains(e.target as Node)) return;
+      if (!p) return; // si el reproductor aún carga, onReady activa el sonido
       p.unMute();
       p.setVolume(80);
       setMuted(false);
