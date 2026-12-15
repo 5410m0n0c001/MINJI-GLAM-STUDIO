@@ -11,7 +11,6 @@ import {
   Eye,
   Heart,
   ChevronDown,
-  MessageCircleHeart,
   Instagram,
   Facebook,
   CheckCircle2,
@@ -944,24 +943,8 @@ export function App() {
         </div>
       </footer>
 
-      {/* ============================================================
-          FLOATING ACTION BUTTON (#144) — Quick Booking
-         ============================================================ */}
-      <motion.button
-        type="button"
-        initial={{ scale: 0, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        transition={{ delay: 2.2, type: 'spring', stiffness: 260, damping: 20 }}
-        whileHover={{ scale: 1.07 }}
-        whileTap={{ scale: 0.94 }}
-        onClick={() => openBooking('Agenda Diciembre — WhatsApp')}
-        aria-label="Agendar cita rápida"
-        className="fixed right-5 bottom-5 z-40 flex items-center gap-2.5 rounded-full bg-gradient-to-r from-[#B06776] via-[#D47F92] to-[#B06776] px-5 py-3.5 text-xs font-semibold text-white shadow-[0_16px_38px_-8px_rgba(176,103,118,0.8)] sm:right-7 sm:bottom-7"
-      >
-        <MessageCircleHeart className="h-4 w-4" />
-        <span className="hidden sm:inline">Agenda ahora ♡</span>
-      </motion.button>
-      <FloatingActions onNotify={showToast} />
+      {/* Botones fijos: Síguenos, Compartir, Contacto y Agendar (#144) */}
+      <FloatingActions onNotify={showToast} onBook={() => openBooking('Agenda Diciembre — WhatsApp')} />
 
       {/* ============================================================
           BOOKING MODAL + FLYER LIGHTBOX + TOAST (#104, #143)
