@@ -28,6 +28,7 @@ import { Navbar } from './components/Navbar';
 import { BookingModal } from './components/BookingModal';
 import { ScrollGloveShowcase } from './components/ScrollGloveShowcase';
 import { EditorialLookbook } from './components/EditorialLookbook';
+import { ManicureExploded } from './components/ManicureExploded';
 import { PoliciesMorph3D } from './components/PoliciesMorph3D';
 import {
   FAQ_ITEMS,
@@ -560,6 +561,11 @@ export function App() {
           </AnimatePresence>
         </div>
       </section>
+
+      {/* ============================================================
+          5.2 ANATOMÍA DE TU MANICURA — Despiece por capas
+         ============================================================ */}
+      <ManicureExploded />
 
       {/* ============================================================
           5.5 NUESTRAS POLÍTICAS — Scroll-Morph 3D

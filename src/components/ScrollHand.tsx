@@ -39,7 +39,7 @@ export function ScrollHand() {
     return () => mq.removeEventListener('change', onChange);
   }, []);
 
-  // Scroll-linked visibility (hidden on hero, policies & footer) + smooth crossfade & gentle turn
+  // Scroll-linked visibility (hidden on hero, anatomia, policies & footer) + smooth crossfade & gentle turn
   useEffect(() => {
     let targetProgress = 0;
     let currentProgress = 0;
@@ -51,20 +51,25 @@ export function ScrollHand() {
     const computeScrollState = () => {
       const vh = window.innerHeight || 800;
       const heroEl = document.getElementById('inicio');
+      const anatomiaEl = document.getElementById('anatomia');
       const policiesEl = document.getElementById('politicas');
       const footerEl = document.getElementById('footer') ?? document.querySelector('footer');
 
       const heroRect = heroEl?.getBoundingClientRect();
+      const anatomiaRect = anatomiaEl?.getBoundingClientRect();
       const policiesRect = policiesEl?.getBoundingClientRect();
       const footerRect = footerEl?.getBoundingClientRect();
 
       const pastHero = heroRect ? heroRect.bottom < vh * 0.58 : window.scrollY > vh * 0.5;
       const beforeFooter = footerRect ? footerRect.top > vh * 0.72 : true;
+      const inAnatomia = anatomiaRect
+        ? anatomiaRect.top < vh * 0.72 && anatomiaRect.bottom > vh * 0.28
+        : false;
       const inPolicies = policiesRect
         ? policiesRect.top < vh * 0.72 && policiesRect.bottom > vh * 0.28
         : false;
 
-      const shouldShow = pastHero && beforeFooter && !inPolicies;
+      const shouldShow = pastHero && beforeFooter && !inAnatomia && !inPolicies;
       if (shouldShow !== lastVisible) {
         lastVisible = shouldShow;
         setVisible(shouldShow);
