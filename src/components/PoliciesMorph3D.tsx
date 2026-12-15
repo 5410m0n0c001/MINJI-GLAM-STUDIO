@@ -1210,10 +1210,12 @@ export function PoliciesMorph3D() {
       const normY = clamp(-cardCenterOffsetPx / (vh * 0.5), -0.42, 0.42) * 0.52;
 
       if (mobile) {
+        // En móvil/tablet la tarjeta ocupa ~64% (60% en sm) y el objeto viaja por la franja libre del otro lado
+        const cardFrac = vw < 640 ? 0.64 : 0.6;
         return {
-          x: side * 0.08,
+          x: side * cardFrac * 0.86 * (contentW / Math.max(vw, 1)),
           y: normY * 0.65,
-          s: 0.86,
+          s: vw < 640 ? 0.26 : 0.42,
         };
       }
       return {
@@ -1583,7 +1585,7 @@ export function PoliciesMorph3D() {
                     cardRefs.current[idx] = el;
                   }}
                   className={`flex items-center ${
-                    isLeftCard ? 'lg:justify-start' : 'lg:justify-end'
+                    isLeftCard ? 'justify-start' : 'justify-end'
                   }`}
                 >
                   <motion.article
@@ -1591,7 +1593,7 @@ export function PoliciesMorph3D() {
                     whileInView={{ opacity: 1, x: 0, y: 0 }}
                     viewport={{ once: true, amount: 0.35 }}
                     transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
-                    className={`w-full rounded-[2rem] border p-6 backdrop-blur-md transition-all duration-500 sm:p-9 lg:w-[47%] ${
+                    className={`w-[64%] rounded-[1.6rem] border p-4 backdrop-blur-md transition-all duration-500 sm:w-[60%] sm:rounded-[2rem] sm:p-9 lg:w-[47%] ${
                       isActive
                         ? 'border-[#D4AF6A]/60 bg-[#2A0E19]/84 shadow-[0_28px_70px_-18px_rgba(232,152,170,0.34)]'
                         : 'border-[#F9B8CE]/20 bg-[#250D15]/74 opacity-85 hover:opacity-100'
@@ -1599,7 +1601,7 @@ export function PoliciesMorph3D() {
                   >
                     <div className="flex items-center justify-between gap-4">
                       <div className="flex flex-wrap items-baseline gap-3">
-                        <span className="font-[family-name:var(--font-display)] text-4xl leading-none font-semibold tracking-tight text-[#D4AF6A] sm:text-5xl lg:text-6xl">
+                        <span className="font-[family-name:var(--font-display)] text-3xl leading-none font-semibold tracking-tight text-[#D4AF6A] sm:text-5xl lg:text-6xl">
                           {policy.number}
                         </span>
                         <span className="rounded-full border border-[#F9B8CE]/30 bg-[#E898AA]/14 px-3 py-1 text-[10px] font-semibold tracking-[0.2em] text-[#F9B8CE] uppercase sm:text-[11px]">
@@ -1624,7 +1626,7 @@ export function PoliciesMorph3D() {
                       className="my-5 h-px w-full bg-gradient-to-r from-[#D4AF6A]/50 via-[#E898AA]/35 to-transparent"
                     />
 
-                    <p className="font-[family-name:var(--font-sans)] text-lg leading-relaxed font-normal text-[#FDF9F8] sm:text-xl lg:text-[1.45rem] lg:leading-[1.48]">
+                    <p className="font-[family-name:var(--font-sans)] text-[15px] leading-snug font-normal text-[#FDF9F8] sm:text-xl sm:leading-relaxed lg:text-[1.45rem] lg:leading-[1.48]">
                       {policy.text}
                     </p>
 
