@@ -12,6 +12,7 @@ const NAV_LINKS = [
   { label: 'Promociones', href: '#promociones' },
   { label: 'Lab 3D', href: '#lab-3d' },
   { label: 'Servicios', href: '#servicios' },
+  { label: 'Políticas', href: '#politicas' },
   { label: 'Galería', href: '#galeria' },
   { label: 'Ubicación', href: '#agenda' },
 ];

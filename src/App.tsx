@@ -26,6 +26,7 @@ import { Navbar } from './components/Navbar';
 import { BookingModal } from './components/BookingModal';
 import { ScrollGloveShowcase } from './components/ScrollGloveShowcase';
 import { EditorialLookbook } from './components/EditorialLookbook';
+import { PoliciesMorph3D } from './components/PoliciesMorph3D';
 import {
   FAQ_ITEMS,
   OFFICIAL_BRAND_GALLERY,
@@ -589,6 +590,11 @@ export function App() {
       </section>
 
       {/* ============================================================
+          5.5 NUESTRAS POLÍTICAS — Scroll-Morph 3D
+         ============================================================ */}
+      <PoliciesMorph3D />
+
+      {/* ============================================================
           6. GALERÍA EDITORIAL + BEFORE/AFTER SLIDER + BENTO GRID (#62, #69, #78, #176)
          ============================================================ */}
       <section
@@ -709,9 +715,9 @@ export function App() {
               >
                 <div className="h-60 overflow-hidden sm:h-64">
                   <img
-                    src="assets/generated/studio-ambiance-glam.jpg"
-                    alt="Inspiración de ambiente boutique MINJIN GLAM STUDIO"
-                    className="animate-ken-burns h-full w-full object-cover"
+                    src="assets/studio/estudio-panoramica.jpg"
+                    alt="Instalaciones de MINJIN GLAM STUDIO en Cuernavaca: sillón de pedicure rosa, estación de manicure y ventanal"
+                    className="animate-ken-burns h-full w-full object-cover object-[center_55%]"
                   />
                 </div>
                 <div className="absolute inset-0 bg-gradient-to-r from-[#3E1824]/80 via-[#3E1824]/30 to-transparent" />

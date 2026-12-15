@@ -124,13 +124,22 @@ export function EditorialLookbook({ onPreviewImage, onBookStyle }: EditorialLook
                       {item.title}
                     </h4>
                     <p className="mt-1 line-clamp-2 text-xs text-[#FDE4EA]/85">{item.subtitle}</p>
+                    {item.decorative && (
+                      <p className="mt-1 text-[10px] tracking-wide text-[#FDE4EA]/60 italic">
+                        Imagen ilustrativa · crédito a su autor original
+                      </p>
+                    )}
                     <button
                       type="button"
-                      onClick={() => onBookStyle(`Estilo "${item.title}"`)}
+                      onClick={() =>
+                        onBookStyle(
+                          item.decorative ? 'Análisis de ojos de cortesía' : `Estilo "${item.title}"`
+                        )
+                      }
                       className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-[#F9B8CE]/50 bg-white/15 px-3.5 py-1.5 text-[11px] font-semibold text-white backdrop-blur-md transition hover:bg-[#EC4899] hover:border-[#EC4899]"
                     >
                       <Heart className="h-3 w-3 fill-current" />
-                      Quiero este estilo
+                      {item.decorative ? 'Agenda tu análisis de ojos' : 'Quiero este estilo'}
                     </button>
                   </div>
                 </div>

@@ -327,6 +327,8 @@ export interface LookbookItem {
   badgeColor: string;
   objectPosition?: string;
   featured?: boolean;
+  /** Imagen de fantasía/promocional: se muestra como decorativa, no como estilo agendable. */
+  decorative?: boolean;
 }
 
 export const EDITORIAL_LOOKBOOK: LookbookItem[] = [
@@ -343,15 +345,16 @@ export const EDITORIAL_LOOKBOOK: LookbookItem[] = [
   },
   {
     id: 'lashes-bw-pink',
-    title: 'Vogue Pink Lashes',
-    subtitle: 'Editorial en alto contraste con destello rosa intenso',
+    title: 'Cada ojo es único',
+    subtitle: 'Antes de tu set analizamos la forma de tus ojos para diseñar la mirada que mejor te va',
     category: 'pestanas',
-    tag: 'Editorial Firma',
+    tag: 'El Arte de la Mirada',
     src: 'assets/editorial/lashes-bw-pink.jpg',
     glowShadow: 'hover:shadow-[0_28px_70px_-15px_rgba(244,114,182,0.72)]',
     badgeColor: 'bg-[#EC4899]/90 text-white',
-    objectPosition: 'object-top scale-[1.06]',
+    objectPosition: 'object-top',
     featured: true,
+    decorative: true,
   },
   {
     id: 'nails-burgundy-gold',
@@ -385,13 +388,14 @@ export const EDITORIAL_LOOKBOOK: LookbookItem[] = [
   },
   {
     id: 'lashes-neon',
-    title: 'Electric Neon Glow',
-    subtitle: 'Curvatura protagonista con energía nocturna y volumen suave',
+    title: 'Tu mirada, diseñada a medida',
+    subtitle: 'Clásicas · Híbridas · Volumen · Wispy',
     category: 'pestanas',
-    tag: 'Impacto Total',
+    tag: 'Lash Expertise',
     src: 'assets/editorial/lashes-neon-pink.jpg',
     glowShadow: 'hover:shadow-[0_28px_70px_-15px_rgba(217,70,239,0.7)]',
     badgeColor: 'bg-[#C026D3]/90 text-white',
+    decorative: true,
   },
   {
     id: 'lashes-gold-glitter',
