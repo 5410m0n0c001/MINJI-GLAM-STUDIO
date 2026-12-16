@@ -980,6 +980,90 @@ export function PoliciesMorph3D() {
     return () => mq.removeEventListener('change', onChange);
   }, []);
 
+  // Paso a paso: dentro de las tarjetas, al soltar el scroll la página termina el recorrido sola
+  // hasta la siguiente tarjeta en la dirección en que se iba (nunca queda a medio camino).
+  useEffect(() => {
+    if (reducedMotion) return;
+    const centerY = (i: number) => {
+      const el = cardRefs.current[i];
+      if (!el) return NaN;
+      const rect = el.getBoundingClientRect();
+      return rect.top + window.scrollY + rect.height / 2 - window.innerHeight / 2;
+    };
+    let lastY = window.scrollY;
+    let dir = 1;
+    let timer = 0;
+    let raf = 0;
+    let animating = false;
+    let touching = false;
+
+    const stop = () => {
+      cancelAnimationFrame(raf);
+      animating = false;
+    };
+    const glideTo = (target: number) => {
+      const from = window.scrollY;
+      const dist = target - from;
+      const duration = Math.min(750, Math.max(380, Math.abs(dist) * 0.9));
+      const t0 = performance.now();
+      animating = true;
+      const step = (now: number) => {
+        const k = Math.min(1, (now - t0) / duration);
+        const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+        window.scrollTo(0, from + dist * e);
+        if (k < 1) raf = requestAnimationFrame(step);
+        else {
+          animating = false;
+          lastY = window.scrollY;
+        }
+      };
+      raf = requestAnimationFrame(step);
+    };
+    const settle = () => {
+      if (touching || animating) return;
+      const ys = POLICIES.map((_, i) => centerY(i)).filter((v) => !Number.isNaN(v));
+      if (ys.length < 2) return;
+      const y = window.scrollY;
+      if (y < ys[0] - 4 || y > ys[ys.length - 1] + 4) return; // fuera de las tarjetas: scroll libre
+      if (ys.some((v) => Math.abs(v - y) < 6)) return; // ya está centrada en una tarjeta
+      const target = dir > 0 ? ys.find((v) => v > y) : [...ys].reverse().find((v) => v < y);
+      if (target !== undefined) glideTo(target);
+    };
+    const onScroll = () => {
+      if (animating) return;
+      const y = window.scrollY;
+      if (y !== lastY) dir = y > lastY ? 1 : -1;
+      lastY = y;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(settle, 140);
+    };
+    const onUserInput = () => {
+      if (animating) stop(); // la persona retoma el control
+    };
+    const onTouchStart = () => {
+      touching = true;
+      onUserInput();
+    };
+    const onTouchEnd = () => {
+      touching = false;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(settle, 220); // deja terminar la inercia del dedo
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('wheel', onUserInput, { passive: true });
+    window.addEventListener('touchstart', onTouchStart, { passive: true });
+    window.addEventListener('touchend', onTouchEnd, { passive: true });
+    return () => {
+      stop();
+      window.clearTimeout(timer);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('wheel', onUserInput);
+      window.removeEventListener('touchstart', onTouchStart);
+      window.removeEventListener('touchend', onTouchEnd);
+    };
+  }, [reducedMotion]);
+
   // Three.js traveling scroll-morph scene (full-viewport sticky canvas, DPR <= 1.5, IO pause)
   useEffect(() => {
     if (reducedMotion) return;

@@ -93,6 +93,48 @@ const MARQUEE_TOKENS = [
   'CUERNAVACA · MORELOS',
 ];
 
+// Entrada de las tarjetas de servicios: llegan girando desde los lados (alternando) con rebote,
+// y sus textos aparecen uno tras otro. El efecto al pasar el cursor sigue en la tarjeta interior.
+const SERVICE_CARD_IN = {
+  hidden: (i: number) => ({
+    opacity: 0,
+    x: i % 2 === 0 ? -70 : 70,
+    y: 40,
+    rotate: i % 2 === 0 ? -7 : 7,
+    rotateY: i % 2 === 0 ? 28 : -28,
+    scale: 0.88,
+  }),
+  show: (i: number) => ({
+    opacity: 1,
+    x: 0,
+    y: 0,
+    rotate: 0,
+    rotateY: 0,
+    scale: 1,
+    transition: {
+      type: 'spring' as const,
+      stiffness: 140,
+      damping: 13,
+      mass: 0.9,
+      delay: (i % 2) * 0.12,
+      delayChildren: 0.22 + (i % 2) * 0.12,
+      staggerChildren: 0.07,
+    },
+  }),
+};
+const SERVICE_TEXT_GROUP = {
+  hidden: {},
+  show: { transition: { staggerChildren: 0.07 } },
+};
+const SERVICE_TEXT_IN = {
+  hidden: { opacity: 0, y: 14 },
+  show: { opacity: 1, y: 0, transition: { type: 'spring' as const, stiffness: 260, damping: 20 } },
+};
+const SERVICE_PRICE_IN = {
+  hidden: { opacity: 0, scale: 0.4, rotate: -12 },
+  show: { opacity: 1, scale: 1, rotate: 0, transition: { type: 'spring' as const, stiffness: 320, damping: 11, delay: 0.1 } },
+};
+
 export function App() {
   const [activeCategory, setActiveCategory] = useState<'unas' | 'pestanas'>('unas');
   const [bookingOpen, setBookingOpen] = useState(false);
@@ -449,7 +491,7 @@ export function App() {
       {/* ============================================================
           5. MENÚ DE SERVICIOS — Morphing Shared-Element Tabs (#98, #106)
          ============================================================ */}
-      <section id="servicios" className="relative py-24 sm:py-32">
+      <section id="servicios" className="relative overflow-x-clip py-24 sm:py-32">
         <div className="mx-auto max-w-6xl px-5 sm:px-8">
           <div className="flex flex-col items-center justify-between gap-6 md:flex-row md:items-end">
             <div>
@@ -503,13 +545,20 @@ export function App() {
               transition={{ duration: 0.32 }}
               className="mt-12 grid gap-6 md:grid-cols-2"
             >
-              {filteredServices.map((srv) => (
-                <div
+              {filteredServices.map((srv, idx) => (
+                <motion.div
                   key={srv.id}
-                  className="glass-coquette group relative flex flex-col justify-between rounded-[1.8rem] p-6 transition-all duration-300 hover:-translate-y-1.5 hover:border-[#B06776]/60 hover:shadow-[0_24px_55px_-20px_rgba(176,103,118,0.35)] sm:p-7"
+                  custom={idx}
+                  variants={SERVICE_CARD_IN}
+                  initial="hidden"
+                  whileInView="show"
+                  viewport={{ once: true, amount: 0.2 }}
+                  style={{ transformPerspective: 900 }}
+                  className="h-full"
                 >
-                  <div>
-                    <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="glass-coquette group relative flex h-full flex-col justify-between rounded-[1.8rem] p-6 transition-all duration-300 hover:-translate-y-1.5 hover:border-[#B06776]/60 hover:shadow-[0_24px_55px_-20px_rgba(176,103,118,0.35)] sm:p-7">
+                  <motion.div variants={SERVICE_TEXT_GROUP}>
+                    <motion.div variants={SERVICE_TEXT_IN} className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
                         {srv.isPromo && (
                           <span className="rounded-full bg-[#F9B8CE]/60 px-3 py-0.5 text-[10px] font-bold tracking-wider text-[#5C2A36] uppercase">
@@ -528,27 +577,35 @@ export function App() {
                           </span>
                         )}
                       </div>
-                      <span className="font-[family-name:var(--font-display)] text-2xl font-bold text-[#B06776] sm:text-3xl">
+                      <motion.span
+                        variants={SERVICE_PRICE_IN}
+                        className="inline-block font-[family-name:var(--font-display)] text-2xl font-bold text-[#B06776] sm:text-3xl"
+                      >
                         {srv.price}
-                      </span>
-                    </div>
+                      </motion.span>
+                    </motion.div>
 
-                    <h3 className="mt-3 font-[family-name:var(--font-display)] text-2xl font-semibold text-[#3E1824] sm:text-3xl">
+                    <motion.h3 variants={SERVICE_TEXT_IN} className="mt-3 font-[family-name:var(--font-display)] text-2xl font-semibold text-[#3E1824] sm:text-3xl">
                       {srv.name}
-                    </h3>
-                    <p className="mt-2 text-sm leading-relaxed text-[#6B3A48]">{srv.description}</p>
+                    </motion.h3>
+                    <motion.p variants={SERVICE_TEXT_IN} className="mt-2 text-sm leading-relaxed text-[#6B3A48]">
+                      {srv.description}
+                    </motion.p>
 
                     <ul className="mt-4 space-y-1.5">
                       {srv.includes.map((inc) => (
-                        <li key={inc} className="flex items-center gap-2 text-xs text-[#5C2A36]">
+                        <motion.li variants={SERVICE_TEXT_IN} key={inc} className="flex items-center gap-2 text-xs text-[#5C2A36]">
                           <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#E898AA]" />
                           <span>{inc}</span>
-                        </li>
+                        </motion.li>
                       ))}
                     </ul>
-                  </div>
+                  </motion.div>
 
-                  <div className="mt-6 flex items-center justify-between border-t border-[#E898AA]/25 pt-4">
+                  <motion.div
+                    variants={SERVICE_TEXT_IN}
+                    className="mt-6 flex items-center justify-between border-t border-[#E898AA]/25 pt-4"
+                  >
                     <span className="text-xs font-medium text-[#9A6070]">
                       Higiene profesional · Productos premium
                     </span>
@@ -560,8 +617,9 @@ export function App() {
                       Agendar
                       <ArrowUpRight className="h-4 w-4" />
                     </button>
-                  </div>
+                  </motion.div>
                 </div>
+                </motion.div>
               ))}
             </motion.div>
           </AnimatePresence>
