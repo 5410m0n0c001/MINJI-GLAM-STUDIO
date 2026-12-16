@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { motion } from 'framer-motion';
+import { intro, playSfx } from '../lib/sfx';
 import {
   Clock,
   Ban,
@@ -1126,6 +1127,7 @@ export function PoliciesMorph3D() {
 
     const pieceGroup = new THREE.Group();
     let currentModelIdx = 0;
+    let lastZoomAt = 0;
     pieceGroup.add(orderedModels[0]);
 
     const anchorGroup = new THREE.Group();
@@ -1304,6 +1306,12 @@ export function PoliciesMorph3D() {
         targetF = 0;
         if (actual.f < 0.05 || dt === 0) {
           swapToModel(dest.targetIdx);
+          // Sonido "zoom" cada vez que el elemento se transforma en el de la siguiente tarjeta
+          const now = performance.now();
+          if (dt !== 0 && intro.done && now - lastZoomAt > 250) {
+            lastZoomAt = now;
+            playSfx('zoom', { volume: 0.8 });
+          }
         }
       }
 

@@ -7,6 +7,7 @@ const FILES = {
   coreano: 'assets/audio/frase-coreano.mp3',
   click: 'assets/audio/click.mp3',
   whoosh: 'assets/audio/whoosh.mp3',
+  zoom: 'assets/audio/zoom.mp3',
 } as const;
 
 export type SfxName = keyof typeof FILES;
@@ -67,7 +68,7 @@ export function installClickSound() {
   const onClick = () => {
     unlockSfx();
     if (!intro.done) return; // durante la entrada solo suena su propia secuencia
-    playSfx('click', { volume: 0.9 });
+    playSfx('click', { volume: 1 });
   };
   document.addEventListener('click', onClick, true);
   return () => document.removeEventListener('click', onClick, true);
