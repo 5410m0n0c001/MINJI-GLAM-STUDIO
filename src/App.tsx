@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { InaugurationVideo } from './components/InaugurationVideo';
 import { StudioGallery } from './components/StudioGallery';
+import { WorkCarousel } from './components/WorkCarousel';
 import { AnimatePresence, motion, useInView } from 'framer-motion';
 import {
   Sparkles,
@@ -681,6 +682,9 @@ export function App() {
 
           {/* Galería de instalaciones reales */}
           <StudioGallery onPreviewImage={(img) => setLightboxImage(img)} />
+
+          {/* Carrusel de trabajos reales hechos en el estudio */}
+          <WorkCarousel onPreviewImage={(img) => setLightboxImage(img)} />
 
           {/* Vibrant Editorial Lookbook (Uñas 2027, Pestañas Pink/Neon/Gold & Backstage) */}
           <EditorialLookbook
