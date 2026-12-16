@@ -65,7 +65,7 @@ Ver detalle completo en `docs/BRAND_KIT.md` y análisis de mercado en `docs/TARG
 6. **`src/components/ScrollGloveShowcase.tsx`** — Sección *"¡Estamos Abiertos! · Arte, Higiene & Precisión Glam"*:
    - **Guantes rosas recortados sin fondo (`public/assets/custom/pink-gloves-cutout.png`)** que emergen dinámicamente con el scroll (`useScroll` + `useTransform` + `useSpring`) con rotación sutil, sombras luminosas magenta/champagne y tipografía cinética en parallax detrás.
    - **Foto personalizada del guante rosa (`public/assets/custom/glove-minjin-te-esperamos.jpg`)** con texto escrito a mano `"MINJIN / ¡Te esperamos! ♡"` (reemplazando el original `"New Post"`).
-   - Tarjetas de precisión macro (pinzas esterilizadas en vaso magenta + aplicación pelo a pelo).
+   - Tarjetas de precisión macro (pinzas desinfectadas en vaso magenta + aplicación pelo a pelo).
 7. **`src/components/GlamLab3D.tsx`** — **Laboratorio de Acabados 3D** (`#10`, `#169`, `#172`):
    - Escena Three.js interactiva 360° arrastrable con trío de uñas almendra 3D esculpidas con perlas en cutícula.
    - 4 acabados físicos en tiempo real (`Glazed Coquette Pearl`, `Ballet Rubber Milky`, `Mauve Berry Velvet`, `Champagne Disco Star`) que interpolan `color`, `clearcoat`, `iridescence` y `metalness`.

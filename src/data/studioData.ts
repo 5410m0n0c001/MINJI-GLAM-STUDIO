@@ -442,7 +442,7 @@ export const EDITORIAL_LOOKBOOK: LookbookItem[] = [
   {
     id: 'backstage-tools',
     title: 'Precisión & Higiene',
-    subtitle: 'Pinzas esterilizadas y herramientas impecables en cada servicio',
+    subtitle: 'Pinzas desinfectadas y herramientas impecables en cada servicio',
     category: 'backstage',
     tag: 'Estándar Boutique',
     src: 'assets/editorial/tools-magenta-glass.jpg',

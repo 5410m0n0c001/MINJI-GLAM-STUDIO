@@ -136,8 +136,8 @@ export function ScrollGloveShowcase({ onOpenBooking }: ScrollGloveShowcaseProps)
             </span>
           </h2>
           <p className="mx-auto mt-3 max-w-2xl text-sm text-[#FDE4EA]/85 drop-shadow-[0_2px_10px_rgba(35,11,20,0.75)] sm:text-base">
-            Cada detalle cuenta: guantes nuevos en cada cita, herramientas 100% esterilizadas y manos
-            expertas listas para transformar tus uñas y pestañas.
+            Cada detalle cuenta: guantes nuevos en cada cita, herramientas limpias y desinfectadas antes de cada
+            servicio y manos expertas listas para transformar tus uñas y pestañas.
           </p>
         </motion.div>
 
@@ -195,7 +195,7 @@ export function ScrollGloveShowcase({ onOpenBooking }: ScrollGloveShowcaseProps)
                   <div className="group relative overflow-hidden rounded-2xl">
                     <img
                       src="assets/editorial/tools-magenta-glass.jpg"
-                      alt="Herramientas de pestañas esterilizadas"
+                      alt="Herramientas de pestañas limpias y desinfectadas"
                       className="aspect-[4/5] w-full object-cover transition-transform duration-700 group-hover:scale-110"
                     />
                     <span className="absolute bottom-2 left-2 rounded-full bg-black/60 px-2.5 py-0.5 text-[10px] font-medium text-[#FBCFE8] backdrop-blur-md">
@@ -231,7 +231,7 @@ export function ScrollGloveShowcase({ onOpenBooking }: ScrollGloveShowcaseProps)
                   <div>
                     <p className="text-sm font-semibold text-white">Bioseguridad & Limpieza Total</p>
                     <p className="text-xs text-[#FDE4EA]/78">
-                      Protocolo estricto de esterilización y material desechable nuevo por clienta.
+                      Limpieza y desinfección de herramientas en cada cita y material desechable nuevo por clienta.
                     </p>
                   </div>
                 </li>
