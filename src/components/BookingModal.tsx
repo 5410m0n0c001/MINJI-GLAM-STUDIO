@@ -18,7 +18,8 @@ const QUICK_SERVICES = [
   'Combo Uñas + Pestañas Diciembre',
 ];
 
-const TIME_SLOTS = ['Mañana (10am–1pm)', 'Tarde (1pm–4pm)', 'Tarde-Noche (4pm–7pm)'];
+// Martes a sábado de 9 am a 5 pm; la última cita es a las 3 pm
+const TIME_SLOTS = ['Mañana (9am–12pm)', 'Mediodía (12pm–3pm, última cita 3pm)'];
 
 export function BookingModal({ open, initialService, onClose, onNotify }: BookingModalProps) {
   const [name, setName] = useState('');

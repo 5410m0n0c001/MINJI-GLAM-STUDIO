@@ -826,7 +826,7 @@ export function App() {
                   <div className="rounded-3xl border border-[#E898AA]/35 bg-white/85 p-5">
                     <div className="flex items-center gap-2 text-xs font-bold tracking-wider text-[#B06776] uppercase">
                       <Clock className="h-4 w-4" />
-                      Horarios sugeridos
+                      Horarios
                     </div>
                     <ul className="mt-2 space-y-1.5 text-xs text-[#5C2A36]">
                       {STUDIO_INFO.hours.map((h) => (

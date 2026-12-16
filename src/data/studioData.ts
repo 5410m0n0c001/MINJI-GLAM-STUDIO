@@ -61,9 +61,9 @@ export const STUDIO_INFO = {
   addressLine: 'Av. José María Morelos y Pavón, Col. Carolina / Tlaltenango',
   cityLine: 'Cuernavaca, Morelos, C.P. 62190',
   hours: [
-    { days: 'Lunes a Viernes', time: '10:00 AM – 7:30 PM' },
-    { days: 'Sábados', time: '10:00 AM – 6:30 PM' },
-    { days: 'Domingos', time: 'Previa cita especial (Diciembre)' },
+    { days: 'Martes a Sábado', time: '9:00 AM – 5:00 PM' },
+    { days: 'Última cita', time: '3:00 PM' },
+    { days: 'Domingo y Lunes', time: 'Cerrado' },
   ],
 };
 
