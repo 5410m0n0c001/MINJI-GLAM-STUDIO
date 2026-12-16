@@ -105,7 +105,7 @@ const LAYER_LABELS: readonly LayerLabel[] = [
   {
     num: '05',
     title: 'Detalles: flor y filo dorado',
-    detail: 'Flor de pétalos blancos con balín dorado al centro y línea dorada que delinea la sonrisa.',
+    detail: 'Flor blanca con balín dorado al centro y línea dorada en la sonrisa.',
     startAt: 0.6,
   },
   {
@@ -790,8 +790,8 @@ export function ManicureExploded() {
               </p>
             </div>
 
-            {/* Desktop Synchronized Layer Labels */}
-            <ol className="mt-4 hidden space-y-2 lg:block" aria-label="Capas de la manicura">
+            {/* Desktop Synchronized Layer Labels (en pantallas bajas: más compactas y solo la activa muestra su detalle) */}
+            <ol className="mt-4 hidden space-y-2 lg:block [@media(max-height:820px)]:mt-3 [@media(max-height:820px)]:space-y-1.5" aria-label="Capas de la manicura">
               {LAYER_LABELS.map((item, idx) => (
                 <li
                   key={item.num}
@@ -799,7 +799,7 @@ export function ManicureExploded() {
                     desktopLabelRefs.current[idx] = el;
                   }}
                   data-state={reducedMotion ? 'active' : 'idle'}
-                  className="group flex items-start gap-3 rounded-2xl border border-[#E898AA]/25 bg-[#FDF9F8]/85 px-3.5 py-2.5 opacity-40 transition-[opacity,transform,border-color,background-color] duration-200 data-[state=active]:translate-x-1 data-[state=active]:border-[#B06776]/80 data-[state=active]:bg-white/95 data-[state=active]:opacity-100 data-[state=active]:shadow-[0_12px_28px_-16px_rgba(176,103,118,0.55)] data-[state=revealed]:border-[#E898AA]/40 data-[state=revealed]:bg-[#FDF9F8]/92 data-[state=revealed]:opacity-80"
+                  className="group flex items-start gap-3 rounded-2xl border border-[#E898AA]/25 bg-[#FDF9F8]/85 px-3.5 py-2.5 opacity-40 [@media(max-height:820px)]:py-1.5 transition-[opacity,transform,border-color,background-color] duration-200 data-[state=active]:translate-x-1 data-[state=active]:border-[#B06776]/80 data-[state=active]:bg-white/95 data-[state=active]:opacity-100 data-[state=active]:shadow-[0_12px_28px_-16px_rgba(176,103,118,0.55)] data-[state=revealed]:border-[#E898AA]/40 data-[state=revealed]:bg-[#FDF9F8]/92 data-[state=revealed]:opacity-80"
                 >
                   <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[#D4AF6A]/60 bg-[#FDE4EA]/75 font-[family-name:var(--font-display)] text-[11px] font-semibold text-[#B06776] transition-colors duration-200 group-data-[state=active]:border-[#B06776] group-data-[state=active]:bg-[#B06776] group-data-[state=active]:text-white">
                     {item.num}
@@ -808,7 +808,9 @@ export function ManicureExploded() {
                     <p className="font-[family-name:var(--font-display)] text-[16px] leading-snug font-semibold text-[#3E1824]">
                       {item.title}
                     </p>
-                    <p className="mt-0.5 text-xs leading-snug text-[#6B3A48]">{item.detail}</p>
+                    <p className="mt-0.5 text-xs leading-snug text-[#6B3A48] [@media(max-height:820px)]:hidden group-data-[state=active]:[@media(max-height:820px)]:block">
+                      {item.detail}
+                    </p>
                   </div>
                 </li>
               ))}
