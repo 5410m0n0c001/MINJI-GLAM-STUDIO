@@ -149,7 +149,7 @@ interface BreakpointLayout {
  * Verified mathematically to fit inside 1280x800 desktop and 375x760 mobile viewports with zero clipping.
  */
 const DESKTOP_LAYOUT: BreakpointLayout = {
-  pinEnd: '+=240%',
+  pinEnd: '+=420%',
   handShiftY: -220,
   handScale: 0.85,
   protagOriginX: 500,
@@ -166,7 +166,7 @@ const DESKTOP_LAYOUT: BreakpointLayout = {
 };
 
 const MOBILE_LAYOUT: BreakpointLayout = {
-  pinEnd: '+=200%',
+  pinEnd: '+=360%',
   handShiftY: -225,
   handScale: 0.82,
   protagOriginX: 500,
@@ -196,13 +196,15 @@ function cropBoxStyle(meta: CroppedLayerMeta): CSSProperties {
   };
 }
 
-function stepForProgress(progress: number): number {
-  if (progress < 0.35 || progress > 0.915) return -1;
-  if (progress < 0.42) return 0;
-  if (progress < 0.48) return 1;
-  if (progress < 0.54) return 2;
-  if (progress < 0.6) return 3;
-  if (progress < 0.66) return 4;
+// Barra activa según el tiempo de la animación (no el scroll crudo): cada capa se marca cuando ya
+// empezó a verse (su inicio + 0.02) y se libera cuando todo empieza a regresar (0.87).
+function stepForTime(t: number): number {
+  if (t < 0.38 || t > 0.87) return -1;
+  if (t < 0.44) return 0;
+  if (t < 0.5) return 1;
+  if (t < 0.56) return 2;
+  if (t < 0.62) return 3;
+  if (t < 0.68) return 4;
   return 5;
 }
 
@@ -463,9 +465,6 @@ export function ManicureExploded() {
           scrub: 0.6,
           anticipatePin: 1,
           invalidateOnRefresh: true,
-          onUpdate: (self) => {
-            applyActiveStepToDom(stepForProgress(self.progress));
-          },
         },
       });
 
@@ -483,11 +482,13 @@ export function ManicureExploded() {
         }
       );
 
-      // Whoosh al cruzar cada movimiento (al bajar y al subir); sigue la animación, no el scroll crudo
+      // Barras de capas + whoosh al cruzar cada movimiento (al bajar y al subir); ambos siguen la
+      // animación, no el scroll crudo, para que coincidan con lo que se ve
       let lastTime = tl.time();
       let lastWhoosh = 0;
       tl.eventCallback('onUpdate', () => {
         const t = tl.time();
+        applyActiveStepToDom(stepForTime(t));
         const crossed = WHOOSH_CUES.some((c) => (lastTime < c && t >= c) || (lastTime >= c && t < c));
         lastTime = t;
         const now = performance.now();
