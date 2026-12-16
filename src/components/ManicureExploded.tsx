@@ -8,8 +8,13 @@ import {
   type CroppedLayerMeta,
   type ManicureLayerKey,
 } from '../data/manicureExplodedManifest';
+import { intro, playSfx } from '../lib/sfx';
 
 gsap.registerPlugin(ScrollTrigger);
+
+// Momentos de la línea de tiempo en que algo se separa: anillos, uñas, uña protagonista al centro
+// y cada capa (extensión, gel, base nude, punta, top coat, detalles 3D). En cada uno suena un whoosh.
+const WHOOSH_CUES = [0.06, 0.15, 0.27, 0.36, 0.42, 0.48, 0.54, 0.6, 0.66] as const;
 ScrollTrigger.config({ ignoreMobileResize: true });
 
 type FingerId = 'pinky' | 'ring' | 'middle' | 'index' | 'thumb';
@@ -461,6 +466,19 @@ export function ManicureExploded() {
             applyActiveStepToDom(stepForProgress(self.progress));
           },
         },
+      });
+
+      // Whoosh al cruzar cada movimiento (al bajar y al subir); sigue la animación, no el scroll crudo
+      let lastTime = tl.time();
+      let lastWhoosh = 0;
+      tl.eventCallback('onUpdate', () => {
+        const t = tl.time();
+        const crossed = WHOOSH_CUES.some((c) => (lastTime < c && t >= c) || (lastTime >= c && t < c));
+        lastTime = t;
+        const now = performance.now();
+        if (!crossed || !intro.done || now - lastWhoosh < 120) return;
+        lastWhoosh = now;
+        playSfx('whoosh', { volume: 0.75 });
       });
 
       // a) 0.00 -> 0.06: hold pristine assembled manicure (pixel-identical to original.png)
