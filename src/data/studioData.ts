@@ -253,11 +253,19 @@ export const SERVICES: ServiceItem[] = [
     id: 'lash-lifting',
     category: 'pestanas',
     name: 'Lash Lifting + Nutrición',
-    price: 'Cotizar',
+    price: '$300 MXN',
     duration: '55 min',
     description:
       'Rizado natural de tu propia pestaña con tratamiento de queratina para una curvatura de hasta 6 semanas.',
     includes: ['Levantamiento desde raíz', 'Tinte negro intenso opcional', 'Hidratación con queratina'],
+  },
+  {
+    id: 'laminado-cejas',
+    category: 'pestanas',
+    name: 'Laminado de Cejas',
+    price: '$300 MXN',
+    description: 'Cejas peinadas, ordenadas y con efecto más poblado que enmarcan tu mirada sin maquillaje diario.',
+    includes: ['Peinado y fijación del vello', 'Efecto más poblado y definido'],
   },
 ];
 
@@ -410,6 +418,16 @@ export const EDITORIAL_LOOKBOOK: LookbookItem[] = [
     src: 'assets/editorial/lashes-gold-glitter.jpg',
     glowShadow: 'hover:shadow-[0_28px_70px_-15px_rgba(217,119,6,0.58)]',
     badgeColor: 'bg-[#D4AF6A]/95 text-[#260E16]',
+  },
+  {
+    id: 'lash-lifting',
+    title: 'Lash Lifting',
+    subtitle: 'Tu pestaña natural levantada desde la raíz, sin extensiones · $300',
+    category: 'pestanas',
+    tag: 'Nuevo servicio',
+    src: 'assets/editorial/lash-lifting.webp',
+    glowShadow: 'hover:shadow-[0_28px_70px_-15px_rgba(232,152,170,0.65)]',
+    badgeColor: 'bg-[#F9B8CE]/90 text-[#3E1824]',
   },
   {
     id: 'nails-black-leopard',
