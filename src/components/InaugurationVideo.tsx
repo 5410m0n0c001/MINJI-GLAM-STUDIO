@@ -47,6 +47,7 @@ export function InaugurationVideo() {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const userChoseRef = useRef(false);
   const soundRequestedRef = useRef(false);
+  const volumeRef = useRef(80); // baja a 12 mientras suena la frase en coreano de la entrada
   const [muted, setMuted] = useState(true);
   // En móvil (sobre todo iPhone) el navegador puede rechazar el sonido activado desde la página:
   // entonces el video se vuelve tocable para que el toque llegue directo al reproductor de YouTube.
@@ -80,7 +81,7 @@ export function InaugurationVideo() {
 
     const trySound = (p: YTPlayer) => {
       p.unMute();
-      p.setVolume(80);
+      p.setVolume(volumeRef.current);
       p.playVideo();
       setMuted(false);
       window.setTimeout(() => {
@@ -118,6 +119,16 @@ export function InaugurationVideo() {
     };
     window.addEventListener('blur', onIframeTap);
 
+    // Mientras suena la frase en coreano de la entrada, el video baja su volumen
+    const setVol = (v: number) => {
+      volumeRef.current = v;
+      playerRef.current?.setVolume(v);
+    };
+    const duck = () => setVol(12);
+    const unduck = () => setVol(80);
+    window.addEventListener('minjin:frase-inicio', duck);
+    window.addEventListener('minjin:frase-fin', unduck);
+
     const events = ['pointerdown', 'keydown', 'touchstart'] as const;
     const removeListeners = () => events.forEach((ev) => window.removeEventListener(ev, enableSound));
     events.forEach((ev) => window.addEventListener(ev, enableSound, { passive: true }));
@@ -126,6 +137,8 @@ export function InaugurationVideo() {
       cancelled = true;
       removeListeners();
       window.removeEventListener('blur', onIframeTap);
+      window.removeEventListener('minjin:frase-inicio', duck);
+      window.removeEventListener('minjin:frase-fin', unduck);
     };
   }, []);
 

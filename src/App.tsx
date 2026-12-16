@@ -23,6 +23,7 @@ import { TiltCard } from './components/TiltCard';
 import { MagneticButton } from './components/MagneticButton';
 import { BeforeAfterSlider } from './components/BeforeAfterSlider';
 import { Preloader } from './components/Preloader';
+import { installClickSound } from './lib/sfx';
 import { CustomCursor } from './components/CustomCursor';
 import { Navbar } from './components/Navbar';
 import { BookingModal } from './components/BookingModal';
@@ -98,6 +99,9 @@ export function App() {
   const [lightboxImage, setLightboxImage] = useState<{ src: string; title: string } | null>(null);
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  // Sonido de clic en toda la página
+  useEffect(() => installClickSound(), []);
 
   const openBooking = (serviceName = 'Agenda Diciembre — Uñas / Pestañas') => {
     setBookingService(serviceName);
