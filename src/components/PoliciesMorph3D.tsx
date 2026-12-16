@@ -268,684 +268,37 @@ function createPolicyMaterials(): PolicyMaterials {
   };
 }
 
-const makeMesh = (
-  geo: THREE.BufferGeometry,
-  mat: THREE.Material,
-  x = 0,
-  y = 0,
-  z = 0
-) => {
-  const m = new THREE.Mesh(geo, mat);
-  m.position.set(x, y, z);
-  return m;
-};
-
-const makeGroup = (...children: THREE.Object3D[]) => {
-  const g = new THREE.Group();
-  g.add(...children);
-  return g;
-};
-
-const makeLathe = (points: [number, number][], seg = 56) =>
-  new THREE.LatheGeometry(
-    points.map(([x, y]) => new THREE.Vector2(x, y)),
-    seg
-  );
-
-function buildHeartGeometry(scale = 0.0082): THREE.ExtrudeGeometry {
-  const s = new THREE.Shape();
-  s.moveTo(25, 25);
-  s.bezierCurveTo(25, 25, 20, 0, 0, 0);
-  s.bezierCurveTo(-30, 0, -30, 35, -30, 35);
-  s.bezierCurveTo(-30, 55, -10, 77, 25, 95);
-  s.bezierCurveTo(60, 77, 80, 55, 80, 35);
-  s.bezierCurveTo(80, 35, 80, 0, 50, 0);
-  s.bezierCurveTo(35, 0, 25, 25, 25, 25);
-  const geo = new THREE.ExtrudeGeometry(s, {
-    depth: 14,
-    bevelEnabled: true,
-    bevelThickness: 8,
-    bevelSize: 7,
-    bevelSegments: 6,
-    curveSegments: 32,
-  });
-  geo.center();
-  geo.rotateZ(Math.PI);
-  geo.scale(scale, scale, scale);
-  return geo;
-}
-
-function buildFourPointStarShape(outerR: number, innerCtrl: number): THREE.Shape {
-  const s = new THREE.Shape();
-  s.moveTo(0, outerR);
-  s.quadraticCurveTo(innerCtrl, innerCtrl, outerR, 0);
-  s.quadraticCurveTo(innerCtrl, -innerCtrl, 0, -outerR);
-  s.quadraticCurveTo(-innerCtrl, -innerCtrl, -outerR, 0);
-  s.quadraticCurveTo(-innerCtrl, innerCtrl, 0, outerR);
-  return s;
-}
-
-function buildPolicyModels(M: PolicyMaterials): Record<PolicyModelId, THREE.Group> {
-  // 1. RELOJ (Tolerancia 10 min)
-  const buildClock = () => {
-    const body = makeMesh(new THREE.CylinderGeometry(0.62, 0.62, 0.16, 64), M.gold);
-    body.rotation.x = Math.PI / 2;
-    const face = makeMesh(new THREE.CylinderGeometry(0.54, 0.54, 0.02, 64), M.porcelain, 0, 0, 0.082);
-    face.rotation.x = Math.PI / 2;
-    const bezel = makeMesh(new THREE.TorusGeometry(0.575, 0.042, 16, 72), M.gold, 0, 0, 0.086);
-
-    // 10-minute rose wedge highlight (12 o'clock to 2 o'clock)
-    const wedge = makeMesh(
-      new THREE.CircleGeometry(0.47, 24, Math.PI / 6, Math.PI / 3),
-      M.cottonRibbon,
-      0,
-      0,
-      0.095
-    );
-
-    const g = makeGroup(body, face, bezel, wedge);
-
-    for (let i = 0; i < 12; i++) {
-      const a = (i / 12) * Math.PI * 2;
-      const major = i % 3 === 0;
-      const tick = makeMesh(
-        new THREE.BoxGeometry(major ? 0.036 : 0.024, major ? 0.105 : 0.055, 0.02),
-        major ? M.gold : M.velvetPlum,
-        Math.sin(a) * 0.45,
-        Math.cos(a) * 0.45,
-        0.102
-      );
-      tick.rotation.z = -a;
-      g.add(tick);
-    }
-
-    const hand = (len: number, width: number, ang: number, mat: THREE.Material) => {
-      const m = makeMesh(
-        new THREE.BoxGeometry(width, len, 0.024),
-        mat,
-        (Math.sin(ang) * len) / 2,
-        (Math.cos(ang) * len) / 2,
-        0.118
-      );
-      m.rotation.z = -ang;
-      return m;
-    };
-    // 12:10 to reinforce the 10-minute tolerance policy
-    g.add(
-      hand(0.28, 0.044, 0, M.velvetPlum),
-      hand(0.42, 0.03, (2 / 12) * Math.PI * 2, M.forbiddenRose),
-      makeMesh(new THREE.SphereGeometry(0.048, 16, 12), M.gold, 0, 0, 0.125)
-    );
-
-    const crown = makeMesh(new THREE.CylinderGeometry(0.072, 0.072, 0.12, 24), M.gold, 0, 0.67, 0);
-    const ring = makeMesh(new THREE.TorusGeometry(0.13, 0.03, 12, 36), M.gold, 0, 0.85, 0);
-    g.add(crown, ring);
-    g.position.y = -0.06;
-    const root = makeGroup(g);
-    root.userData.oscila = true;
-    return root;
-  };
-
-  // 2. SEÑAL CIRCULAR DE PROHIBIDO (No se permiten niños)
-  const buildNoChildren = () => {
-    const mainRing = makeMesh(new THREE.TorusGeometry(0.56, 0.095, 24, 88), M.forbiddenRose);
-    const outerGold = makeMesh(new THREE.TorusGeometry(0.655, 0.017, 12, 88), M.gold);
-    const innerGold = makeMesh(new THREE.TorusGeometry(0.465, 0.015, 12, 88), M.gold);
-
-    const glassDisc = makeMesh(new THREE.CylinderGeometry(0.52, 0.52, 0.036, 56), M.glass);
-    glassDisc.rotation.x = Math.PI / 2;
-
-    const slash = makeMesh(
-      new RoundedBoxGeometry(1.12, 0.16, 0.145, 4, 0.04),
-      M.forbiddenRose,
-      0,
-      0,
-      0.01
-    );
-    slash.rotation.z = -Math.PI / 4;
-
-    const slashTrimFront = makeMesh(
-      new RoundedBoxGeometry(1.06, 0.025, 0.025, 2, 0.01),
-      M.gold,
-      0,
-      0,
-      0.082
-    );
-    slashTrimFront.rotation.z = -Math.PI / 4;
-
-    const g = makeGroup(mainRing, outerGold, innerGold, glassDisc, slash, slashTrimFront);
-    g.userData.oscila = true;
-    return g;
-  };
-
-  // 3. OJO CON PESTAÑAS (Mínimo 50% para retoque)
-  const buildEyeLashes = () => {
-    const eyeShape = new THREE.Shape();
-    eyeShape.moveTo(-0.62, 0);
-    eyeShape.quadraticCurveTo(0, 0.42, 0.62, 0);
-    eyeShape.quadraticCurveTo(0, -0.42, -0.62, 0);
-
-    const scleraGeo = new THREE.ExtrudeGeometry(eyeShape, {
-      depth: 0.08,
-      bevelEnabled: true,
-      bevelThickness: 0.032,
-      bevelSize: 0.025,
-      bevelSegments: 5,
-      curveSegments: 36,
+// Renders fotorrealistas (fondo transparente) montados en un plano que flota en la escena 3D.
+// Sustituyen a los modelos procedurales, que se veían ilustrados y de baja calidad.
+function buildPolicyImageModels(): Record<PolicyModelId, THREE.Group> {
+  const loader = new THREE.TextureLoader();
+  const geo = new THREE.PlaneGeometry(2.2, 2.2);
+  const entries = POLICIES.map((p) => {
+    const tex = loader.load(`assets/politicas/${p.id}.webp`);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    const mat = new THREE.MeshBasicMaterial({
+      map: tex,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      toneMapped: false,
     });
-    scleraGeo.center();
-    const sclera = makeMesh(scleraGeo, M.porcelain);
-
-    // Sculpted upper & lower eyelid rims
-    const upperCurve = new THREE.QuadraticBezierCurve3(
-      new THREE.Vector3(-0.66, 0, 0.065),
-      new THREE.Vector3(0, 0.46, 0.11),
-      new THREE.Vector3(0.66, 0, 0.065)
-    );
-    const lowerCurve = new THREE.QuadraticBezierCurve3(
-      new THREE.Vector3(-0.64, 0, 0.055),
-      new THREE.Vector3(0, -0.44, 0.09),
-      new THREE.Vector3(0.64, 0, 0.055)
-    );
-    const upperRim = makeMesh(new THREE.TubeGeometry(upperCurve, 40, 0.038, 12, false), M.velvetPlum);
-    const lowerRim = makeMesh(new THREE.TubeGeometry(lowerCurve, 40, 0.022, 10, false), M.gold);
-
-    // Iris, gold shimmer ring, pupil & pearl glints
-    const iris = makeMesh(new THREE.CylinderGeometry(0.24, 0.25, 0.06, 48), M.minjinRose, 0, 0, 0.065);
-    iris.rotation.x = Math.PI / 2;
-    const irisRing = makeMesh(new THREE.TorusGeometry(0.245, 0.016, 10, 56), M.gold, 0, 0, 0.095);
-    const pupil = makeMesh(new THREE.CylinderGeometry(0.115, 0.115, 0.07, 36), M.velvetPlum, 0, 0, 0.072);
-    pupil.rotation.x = Math.PI / 2;
-    const glint1 = makeMesh(new THREE.SphereGeometry(0.044, 16, 12), M.pearl, -0.075, 0.075, 0.115);
-    const glint2 = makeMesh(new THREE.SphereGeometry(0.022, 12, 10), M.pearl, 0.065, -0.055, 0.112);
-
-    const g = makeGroup(sclera, upperRim, lowerRim, iris, irisRing, pupil, glint1, glint2);
-
-    // 9 lush wispy curved 3D eyelashes along upper rim
-    const lashCount = 9;
-    for (let i = 0; i < lashCount; i++) {
-      const t = 0.08 + (i / (lashCount - 1)) * 0.84;
-      const base = upperCurve.getPoint(t);
-      const fanAngle = (t - 0.5) * 1.45;
-      const isSpike = i % 2 === 1;
-      const len = isSpike ? 0.38 : 0.28;
-      const mid = new THREE.Vector3(
-        base.x + Math.sin(fanAngle) * len * 0.52,
-        base.y + Math.cos(fanAngle) * len * 0.56,
-        base.z + 0.065
-      );
-      const tip = new THREE.Vector3(
-        base.x + Math.sin(fanAngle) * len * 1.08,
-        base.y + Math.cos(fanAngle) * len * 1.05,
-        base.z + 0.14
-      );
-      const lashCurve = new THREE.QuadraticBezierCurve3(base, mid, tip);
-      const lashMesh = makeMesh(
-        new THREE.TubeGeometry(lashCurve, 12, isSpike ? 0.02 : 0.015, 8, false),
-        isSpike ? M.velvetPlum : M.gold
-      );
-      g.add(lashMesh);
-    }
-
-    g.position.y = -0.08;
-    const root = makeGroup(g);
-    root.userData.oscila = true;
-    return root;
-  };
-
-  // 4. CALENDARIO (Retiro después de 4 semanas)
-  const buildCalendar = () => {
-    const body = makeMesh(
-      new RoundedBoxGeometry(1.1, 1.04, 0.14, 4, 0.06),
-      M.porcelain,
-      0,
-      -0.06,
-      0
-    );
-    const header = makeMesh(
-      new RoundedBoxGeometry(1.12, 0.27, 0.16, 4, 0.05),
-      M.minjinRose,
-      0,
-      0.35,
-      0
-    );
-    const trim = makeMesh(
-      new RoundedBoxGeometry(1.12, 0.032, 0.165, 2, 0.01),
-      M.gold,
-      0,
-      0.21,
-      0
-    );
-
-    const g = makeGroup(body, header, trim);
-
-    // 3 spiral gold binder rings
-    for (const x of [-0.34, 0, 0.34]) {
-      const ring = makeMesh(new THREE.TorusGeometry(0.088, 0.025, 14, 36), M.gold, x, 0.52, 0.01);
-      ring.rotation.y = Math.PI / 2;
-      g.add(ring);
-    }
-
-    // 4 rows (4 weeks!) × 5 columns
-    for (let row = 0; row < 4; row++) {
-      for (let col = 0; col < 5; col++) {
-        const x = (col - 2) * 0.185;
-        const y = 0.08 - row * 0.17;
-        const isWeek4 = row === 3;
-        const mat = isWeek4 ? M.gold : M.cottonRibbon;
-        const tile = makeMesh(
-          new RoundedBoxGeometry(0.13, 0.11, 0.042, 2, 0.018),
-          mat,
-          x,
-          y,
-          0.075
-        );
-        g.add(tile);
-      }
-    }
-
-    // Highlight pearl dot on final day of week 4
-    const marker = makeMesh(new THREE.SphereGeometry(0.042, 16, 12), M.forbiddenRose, 0.37, -0.43, 0.115);
-    g.add(marker);
-
-    g.userData.oscila = true;
-    return g;
-  };
-
-  // 5. UÑA / MANO ESTILIZADA (Retiro completo de otros estudios)
-  const buildStylizedNail = () => {
     const g = new THREE.Group();
-
-    // Sculpted graceful palm
-    const palmShape = new THREE.Shape();
-    palmShape.moveTo(-0.22, -0.46);
-    palmShape.quadraticCurveTo(-0.32, -0.18, -0.3, 0.06);
-    palmShape.quadraticCurveTo(-0.28, 0.16, 0.28, 0.14);
-    palmShape.quadraticCurveTo(0.32, -0.12, 0.22, -0.46);
-    palmShape.quadraticCurveTo(0, -0.54, -0.22, -0.46);
-
-    const palmGeo = new THREE.ExtrudeGeometry(palmShape, {
-      depth: 0.1,
-      bevelEnabled: true,
-      bevelThickness: 0.055,
-      bevelSize: 0.045,
-      bevelSegments: 5,
-      curveSegments: 24,
-    });
-    palmGeo.translate(0, 0, -0.05);
-    g.add(makeMesh(palmGeo, M.porcelain));
-
-    // Gold wrist cuff bracelet
-    const bracelet = makeMesh(new THREE.TorusGeometry(0.24, 0.026, 14, 48), M.gold, 0, -0.47, 0);
-    bracelet.rotation.x = Math.PI / 2;
-    bracelet.scale.set(1.05, 0.56, 1);
-    g.add(bracelet);
-
-    // Sculpted glossy almond nail tip helper
-    const createNailTip = (scale = 1, mat: THREE.Material = M.minjinRose) => {
-      const geo = new THREE.SphereGeometry(0.062, 24, 20);
-      const pos = geo.attributes.position;
-      for (let i = 0; i < pos.count; i++) {
-        const x = pos.getX(i);
-        const y = pos.getY(i);
-        const z = pos.getZ(i);
-        const ny = (y + 0.062) / 0.124;
-        const taper = ny > 0.45 ? 1 - Math.pow((ny - 0.45) / 0.55, 1.5) * 0.58 : 0.95;
-        pos.setXYZ(i, x * 0.78 * taper, y * 1.95, z * 0.36);
-      }
-      geo.computeVertexNormals();
-      const mesh = new THREE.Mesh(geo, mat);
-      mesh.scale.setScalar(scale);
-      return mesh;
-    };
-
-    // 4 slender fingers + manicured glossy almond nails
-    const fingers = [
-      { x: -0.24, y: 0.1, len: 0.42, r: 0.056, rotZ: 0.14, mat: M.cottonRibbon }, // pinky
-      { x: -0.08, y: 0.13, len: 0.54, r: 0.06, rotZ: 0.04, mat: M.minjinRose, hasRing: true }, // ring
-      { x: 0.085, y: 0.14, len: 0.59, r: 0.062, rotZ: -0.03, mat: M.cottonRibbon }, // middle
-      { x: 0.245, y: 0.1, len: 0.5, r: 0.06, rotZ: -0.12, mat: M.minjinRose }, // index
-    ];
-
-    fingers.forEach((f) => {
-      const fg = new THREE.Group();
-      fg.position.set(f.x, f.y, 0);
-      fg.rotation.z = f.rotZ;
-
-      const shaft = makeMesh(
-        new THREE.CapsuleGeometry(f.r, f.len, 10, 20),
-        M.porcelain,
-        0,
-        f.len * 0.45,
-        0
-      );
-      fg.add(shaft);
-
-      const nail = createNailTip(1.05, f.mat);
-      nail.position.set(0, f.len * 0.94, f.r * 0.65);
-      fg.add(nail);
-
-      const pearlDot = makeMesh(new THREE.SphereGeometry(0.016, 10, 8), M.pearl, 0, f.len * 0.82, f.r * 0.96);
-      fg.add(pearlDot);
-
-      if (f.hasRing) {
-        const ringBand = makeMesh(
-          new THREE.TorusGeometry(f.r + 0.012, 0.016, 10, 32),
-          M.gold,
-          0,
-          f.len * 0.28,
-          0
-        );
-        ringBand.rotation.x = Math.PI / 2;
-        const gem = makeMesh(
-          new THREE.OctahedronGeometry(0.034, 0),
-          M.pearl,
-          0,
-          f.len * 0.28,
-          f.r + 0.032
-        );
-        fg.add(ringBand, gem);
-      }
-
-      g.add(fg);
-    });
-
-    // Graceful thumb on right side
-    const thumbGroup = new THREE.Group();
-    thumbGroup.position.set(0.27, -0.22, 0.03);
-    thumbGroup.rotation.z = -0.68;
-    thumbGroup.add(
-      makeMesh(new THREE.CapsuleGeometry(0.064, 0.32, 10, 20), M.porcelain, 0, 0.16, 0)
-    );
-    const thumbNail = createNailTip(1.05, M.minjinRose);
-    thumbNail.position.set(0, 0.34, 0.048);
-    thumbGroup.add(thumbNail);
-    g.add(thumbGroup);
-
-    g.position.y = -0.14;
-    const root = makeGroup(g);
-    root.userData.oscila = true;
-    return root;
-  };
-
-  // 6. MONEDA (Apartar cita con el 25%)
-  const buildCoin = () => {
-    const disc = makeMesh(new THREE.CylinderGeometry(0.62, 0.62, 0.13, 72), M.gold);
-    disc.rotation.x = Math.PI / 2;
-
-    const rimFront = makeMesh(new THREE.TorusGeometry(0.615, 0.038, 16, 72), M.gold, 0, 0, 0.052);
-    const rimBack = makeMesh(new THREE.TorusGeometry(0.615, 0.038, 16, 72), M.gold, 0, 0, -0.052);
-
-    const innerFront = makeMesh(new THREE.TorusGeometry(0.49, 0.016, 10, 64), M.roseGold, 0, 0, 0.068);
-    const innerBack = makeMesh(new THREE.TorusGeometry(0.49, 0.016, 10, 64), M.roseGold, 0, 0, -0.068);
-
-    // 25% inlaid rose-pink quarter arc on both faces
-    const arcFront = makeMesh(
-      new THREE.TorusGeometry(0.42, 0.028, 12, 32, Math.PI / 2),
-      M.minjinRose,
-      0,
-      0,
-      0.072
-    );
-    const arcBack = makeMesh(
-      new THREE.TorusGeometry(0.42, 0.028, 12, 32, Math.PI / 2),
-      M.minjinRose,
-      0,
-      0,
-      -0.072
-    );
-
-    const makePercentEmblem = (z: number) => {
-      const eg = new THREE.Group();
-      const bar = makeMesh(new RoundedBoxGeometry(0.082, 0.56, 0.042, 3, 0.018), M.porcelain);
-      bar.rotation.z = -0.62;
-      const topDot = makeMesh(new THREE.TorusGeometry(0.11, 0.036, 14, 36), M.porcelain, -0.17, 0.16, 0);
-      const botDot = makeMesh(new THREE.TorusGeometry(0.11, 0.036, 14, 36), M.porcelain, 0.17, -0.16, 0);
-      eg.add(bar, topDot, botDot);
-      eg.position.z = z;
-      return eg;
-    };
-
-    const g = makeGroup(
-      disc,
-      rimFront,
-      rimBack,
-      innerFront,
-      innerBack,
-      arcFront,
-      arcBack,
-      makePercentEmblem(0.078),
-      makePercentEmblem(-0.078)
-    );
-    g.userData.oscila = true;
-    return g;
-  };
-
-  // 7. ESTRELLA / DESTELLO DE 4 PUNTAS COMO EL LOGO (Fines de semana 50%)
-  const buildFourPointStar = () => {
-    const mainShape = buildFourPointStarShape(0.76, 0.15);
-    const mainGeo = new THREE.ExtrudeGeometry(mainShape, {
-      depth: 0.12,
-      bevelEnabled: true,
-      bevelThickness: 0.11,
-      bevelSize: 0.055,
-      bevelSegments: 6,
-      curveSegments: 32,
-    });
-    mainGeo.center();
-    const mainStar = makeMesh(mainGeo, M.minjinRose);
-
-    const innerShape = buildFourPointStarShape(0.48, 0.09);
-    const innerGeo = new THREE.ExtrudeGeometry(innerShape, {
-      depth: 0.24,
-      bevelEnabled: true,
-      bevelThickness: 0.06,
-      bevelSize: 0.03,
-      bevelSegments: 4,
-      curveSegments: 24,
-    });
-    innerGeo.center();
-    const innerStar = makeMesh(innerGeo, M.gold);
-
-    const centerGem = makeMesh(new THREE.OctahedronGeometry(0.15, 0), M.pearl);
-    centerGem.scale.set(1, 1, 1.35);
-
-    const halo = makeMesh(new THREE.TorusGeometry(0.68, 0.015, 12, 88), M.gold);
-    halo.rotation.set(0.65, 0.4, 0.2);
-
-    // 2 satellite mini 4-point sparkles
-    const miniShape = buildFourPointStarShape(0.17, 0.035);
-    const miniGeo = new THREE.ExtrudeGeometry(miniShape, {
-      depth: 0.03,
-      bevelEnabled: true,
-      bevelThickness: 0.025,
-      bevelSize: 0.012,
-      bevelSegments: 3,
-      curveSegments: 16,
-    });
-    miniGeo.center();
-    const sat1 = makeMesh(miniGeo, M.gold, -0.56, 0.45, 0.18);
-    const sat2 = makeMesh(miniGeo, M.cottonRibbon, 0.52, -0.46, -0.14);
-    sat2.scale.setScalar(0.8);
-
-    // Symmetric 3D object -> continuous slow spin (oscila = false)
-    return makeGroup(mainStar, innerStar, centerGem, halo, sat1, sat2);
-  };
-
-  // 8. RELOJ DE ARENA (Cancelaciones / cambio mínimo 12 hrs)
-  const buildHourglass = () => {
-    const capGeo = new THREE.CylinderGeometry(0.46, 0.48, 0.08, 48);
-    const topCap = makeMesh(capGeo, M.gold, 0, 0.65, 0);
-    const botCap = makeMesh(capGeo, M.gold, 0, -0.65, 0);
-
-    const ringGeo = new THREE.TorusGeometry(0.46, 0.028, 12, 56);
-    const topRing = makeMesh(ringGeo, M.gold, 0, 0.61, 0);
-    topRing.rotation.x = Math.PI / 2;
-    const botRing = makeMesh(ringGeo, M.gold, 0, -0.61, 0);
-    botRing.rotation.x = Math.PI / 2;
-
-    // Sculpted glass bulbs
-    const glassGeo = makeLathe(
-      [
-        [0.01, -0.61],
-        [0.34, -0.61],
-        [0.35, -0.45],
-        [0.31, -0.28],
-        [0.18, -0.12],
-        [0.048, -0.02],
-        [0.048, 0.02],
-        [0.18, 0.12],
-        [0.31, 0.28],
-        [0.35, 0.45],
-        [0.34, 0.61],
-        [0.01, 0.61],
-      ],
-      48
-    );
-    const bulbs = makeMesh(glassGeo, M.glass);
-
-    // Upper draining sand + stream + lower rose-gold sand pile
-    const topSand = makeMesh(new THREE.ConeGeometry(0.24, 0.34, 32), M.cottonRibbon, 0, 0.23, 0);
-    topSand.rotation.x = Math.PI;
-    const stream = makeMesh(new THREE.CylinderGeometry(0.013, 0.013, 0.46, 10), M.gold, 0, -0.14, 0);
-    const botSand = makeMesh(new THREE.ConeGeometry(0.29, 0.34, 32), M.minjinRose, 0, -0.44, 0);
-
-    const g = makeGroup(topCap, botCap, topRing, botRing, bulbs, topSand, stream, botSand);
-
-    // 3 slender gold pillars
-    for (let i = 0; i < 3; i++) {
-      const a = (i / 3) * Math.PI * 2 + Math.PI / 6;
-      const pillar = makeMesh(
-        new THREE.CylinderGeometry(0.022, 0.022, 1.3, 14),
-        M.gold,
-        Math.cos(a) * 0.4,
-        0,
-        Math.sin(a) * 0.4
-      );
-      g.add(pillar);
-    }
-
-    return g;
-  };
-
-  // 9. PINCEL / RÍMEL (Llegar sin maquillaje ni rímel)
-  const buildMascaraBrush = () => {
-    // Sleek luxury mascara bottle
-    const bottle = new THREE.Group();
-    const tube = makeMesh(new THREE.CylinderGeometry(0.145, 0.145, 0.84, 36), M.minjinRose);
-    const collar = makeMesh(new THREE.CylinderGeometry(0.15, 0.15, 0.12, 36), M.gold, 0, 0.4, 0);
-    const neck = makeMesh(new THREE.CylinderGeometry(0.075, 0.085, 0.11, 24), M.velvetPlum, 0, 0.5, 0);
-    const baseCap = makeMesh(new THREE.CylinderGeometry(0.148, 0.142, 0.07, 36), M.gold, 0, -0.43, 0);
-    const stripe = makeMesh(
-      new RoundedBoxGeometry(0.045, 0.56, 0.02, 2, 0.01),
-      M.cottonRibbon,
-      0,
-      -0.02,
-      0.142
-    );
-    bottle.add(tube, collar, neck, baseCap, stripe);
-    bottle.position.set(-0.26, -0.06, 0);
-    bottle.rotation.z = 0.2;
-
-    // Sleek mascara spoolie wand
-    const wand = new THREE.Group();
-    const handle = makeMesh(new THREE.CylinderGeometry(0.1, 0.125, 0.44, 32), M.gold, 0, -0.34, 0);
-    const handleCap = makeMesh(new THREE.SphereGeometry(0.1, 24, 16), M.roseGold, 0, -0.12, 0);
-    const stem = makeMesh(new THREE.CylinderGeometry(0.02, 0.02, 0.54, 16), M.gold, 0, 0.14, 0);
-    const core = makeMesh(new THREE.CylinderGeometry(0.016, 0.022, 0.4, 12), M.velvetPlum, 0, 0.44, 0);
-    wand.add(handle, handleCap, stem, core);
-
-    // Sculpted spiral spoolie bristles
-    const bristleRings = 11;
-    for (let i = 0; i < bristleRings; i++) {
-      const u = i / (bristleRings - 1);
-      const y = 0.26 + u * 0.36;
-      const radius = 0.04 + Math.sin(u * Math.PI) * 0.072;
-      const disc = makeMesh(
-        new THREE.TorusGeometry(radius, 0.015, 8, 16),
-        i % 3 === 0 ? M.cottonRibbon : M.velvetPlum,
-        0,
-        y,
-        0
-      );
-      disc.rotation.x = Math.PI / 2 + 0.18;
-      disc.rotation.y = i * 0.55;
-      wand.add(disc);
-    }
-
-    wand.position.set(0.28, -0.02, 0.06);
-    wand.rotation.z = -0.24;
-
-    const sparkle = makeMesh(new THREE.OctahedronGeometry(0.07, 0), M.gold, 0.48, 0.54, 0.12);
-    const g = makeGroup(bottle, wand, sparkle);
-    g.userData.oscila = true;
-    return g;
-  };
-
-  // 10. ESCUDO CON CORAZÓN (Garantía de 7 días)
-  const buildShieldHeart = () => {
-    const createShieldShape = (s: number) => {
-      const sh = new THREE.Shape();
-      sh.moveTo(0, 0.62 * s);
-      sh.quadraticCurveTo(0.28 * s, 0.52 * s, 0.56 * s, 0.47 * s);
-      sh.quadraticCurveTo(0.57 * s, -0.08 * s, 0.32 * s, -0.4 * s);
-      sh.quadraticCurveTo(0.16 * s, -0.58 * s, 0, -0.68 * s);
-      sh.quadraticCurveTo(-0.16 * s, -0.58 * s, -0.32 * s, -0.4 * s);
-      sh.quadraticCurveTo(-0.57 * s, -0.08 * s, -0.56 * s, 0.47 * s);
-      sh.quadraticCurveTo(-0.28 * s, 0.52 * s, 0, 0.62 * s);
-      return sh;
-    };
-
-    const outerGeo = new THREE.ExtrudeGeometry(createShieldShape(1.06), {
-      depth: 0.1,
-      bevelEnabled: true,
-      bevelThickness: 0.055,
-      bevelSize: 0.04,
-      bevelSegments: 5,
-      curveSegments: 32,
-    });
-    outerGeo.center();
-    const outerShield = makeMesh(outerGeo, M.gold, 0, 0, -0.02);
-
-    const innerGeo = new THREE.ExtrudeGeometry(createShieldShape(0.9), {
-      depth: 0.09,
-      bevelEnabled: true,
-      bevelThickness: 0.038,
-      bevelSize: 0.028,
-      bevelSegments: 4,
-      curveSegments: 32,
-    });
-    innerGeo.center();
-    const innerShield = makeMesh(innerGeo, M.porcelain, 0, 0, 0.035);
-
-    const heartGeo = buildHeartGeometry(0.0068);
-    const heart = makeMesh(heartGeo, M.minjinRose, 0, 0.02, 0.145);
-
-    const glint = makeMesh(new THREE.SphereGeometry(0.036, 16, 12), M.pearl, -0.1, 0.13, 0.245);
-
-    const g = makeGroup(outerShield, innerShield, heart, glint);
-    g.userData.oscila = true;
-    return g;
-  };
-
-  return {
-    clock: buildClock(),
-    noChildren: buildNoChildren(),
-    eyeLashes: buildEyeLashes(),
-    calendar: buildCalendar(),
-    stylizedNail: buildStylizedNail(),
-    coin: buildCoin(),
-    fourPointStar: buildFourPointStar(),
-    hourglass: buildHourglass(),
-    mascaraBrush: buildMascaraBrush(),
-    shieldHeart: buildShieldHeart(),
-  };
+    g.add(new THREE.Mesh(geo, mat));
+    g.userData.oscila = true; // se mece suave, nunca gira de canto
+    return [p.id, g] as const;
+  });
+  return Object.fromEntries(entries) as Record<PolicyModelId, THREE.Group>;
 }
 
 function disposeObject3D(root: THREE.Object3D) {
   root.traverse((obj) => {
     if (obj instanceof THREE.Mesh || obj instanceof THREE.Points) {
       obj.geometry?.dispose();
+      const mat = obj.material as THREE.Material & { map?: THREE.Texture | null };
+      mat.map?.dispose();
+      mat.dispose();
     }
   });
 }
@@ -987,15 +340,22 @@ export function PoliciesMorph3D() {
     const centerY = (i: number) => {
       const el = cardRefs.current[i];
       if (!el) return NaN;
-      const rect = el.getBoundingClientRect();
-      return rect.top + window.scrollY + rect.height / 2 - window.innerHeight / 2;
+      // Posición de layout (sin transformaciones animadas) para que el centro no "baile"
+      let top = 0;
+      for (let n: HTMLElement | null = el; n; n = n.offsetParent as HTMLElement | null) top += n.offsetTop;
+      return top + el.offsetHeight / 2 - window.innerHeight / 2;
     };
+    // Solo un desplazamiento real de la persona (más de MIN_STEP px desde donde se quedó) avanza
+    // una tarjeta; toques, cambios de la barra del navegador o ajustes mínimos no mueven nada.
+    const MIN_STEP = 28;
     let lastY = window.scrollY;
+    let restY = window.scrollY;
     let dir = 1;
     let timer = 0;
     let raf = 0;
     let animating = false;
     let touching = false;
+    let lastInputAt = 0; // último scroll hecho por la persona (rueda, dedo o teclado)
 
     const stop = () => {
       cancelAnimationFrame(raf);
@@ -1015,6 +375,7 @@ export function PoliciesMorph3D() {
         else {
           animating = false;
           lastY = window.scrollY;
+          restY = lastY;
         }
       };
       raf = requestAnimationFrame(step);
@@ -1024,20 +385,44 @@ export function PoliciesMorph3D() {
       const ys = POLICIES.map((_, i) => centerY(i)).filter((v) => !Number.isNaN(v));
       if (ys.length < 2) return;
       const y = window.scrollY;
-      if (y < ys[0] - 4 || y > ys[ys.length - 1] + 4) return; // fuera de las tarjetas: scroll libre
-      if (ys.some((v) => Math.abs(v - y) < 6)) return; // ya está centrada en una tarjeta
-      const target = dir > 0 ? ys.find((v) => v > y) : [...ys].reverse().find((v) => v < y);
-      if (target !== undefined) glideTo(target);
+      // Margen antes de la tarjeta 1: quedarse justo encima también la completa
+      if (y < ys[0] - 120 || y > ys[ys.length - 1] + 4) {
+        restY = y; // fuera de las tarjetas: scroll libre; el reposo sigue a la página
+        return;
+      }
+      // Saltos programados (puntos indicadores, enlaces del menú): se respetan tal cual
+      if (performance.now() - lastInputAt > 1500) {
+        restY = y;
+        return;
+      }
+      const moved = y - restY;
+      if (Math.abs(moved) < MIN_STEP) {
+        // Roce mínimo: regresa a la tarjeta donde estaba (nunca queda a medias)
+        if (Math.abs(moved) > 2 && ys.some((v) => Math.abs(v - restY) < 3)) glideTo(restY);
+        return;
+      }
+      dir = moved > 0 ? 1 : -1;
+      // Un paso = exactamente la tarjeta siguiente (o anterior) a donde estaba
+      const target =
+        dir > 0
+          ? ys.find((v) => v > restY + MIN_STEP)
+          : [...ys].reverse().find((v) => v < restY - MIN_STEP);
+      if (target === undefined) return;
+      if (Math.abs(target - y) < 3) {
+        restY = y;
+        return;
+      }
+      glideTo(target);
     };
     const onScroll = () => {
       if (animating) return;
       const y = window.scrollY;
-      if (y !== lastY) dir = y > lastY ? 1 : -1;
       lastY = y;
       window.clearTimeout(timer);
       timer = window.setTimeout(settle, 140);
     };
     const onUserInput = () => {
+      lastInputAt = performance.now();
       if (animating) stop(); // la persona retoma el control
     };
     const onTouchStart = () => {
@@ -1046,6 +431,7 @@ export function PoliciesMorph3D() {
     };
     const onTouchEnd = () => {
       touching = false;
+      lastInputAt = performance.now();
       window.clearTimeout(timer);
       timer = window.setTimeout(settle, 220); // deja terminar la inercia del dedo
     };
@@ -1054,6 +440,7 @@ export function PoliciesMorph3D() {
     window.addEventListener('wheel', onUserInput, { passive: true });
     window.addEventListener('touchstart', onTouchStart, { passive: true });
     window.addEventListener('touchend', onTouchEnd, { passive: true });
+    window.addEventListener('keydown', onUserInput);
     return () => {
       stop();
       window.clearTimeout(timer);
@@ -1061,6 +448,7 @@ export function PoliciesMorph3D() {
       window.removeEventListener('wheel', onUserInput);
       window.removeEventListener('touchstart', onTouchStart);
       window.removeEventListener('touchend', onTouchEnd);
+      window.removeEventListener('keydown', onUserInput);
     };
   }, [reducedMotion]);
 
@@ -1075,7 +463,7 @@ export function PoliciesMorph3D() {
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({
-        antialias: window.devicePixelRatio < 2,
+        antialias: true,
         alpha: true,
         powerPreference: 'high-performance',
       });
@@ -1085,7 +473,8 @@ export function PoliciesMorph3D() {
     }
 
     const isMobileNow = () => window.innerWidth < 1024;
-    let dpr = Math.min(window.devicePixelRatio || 1, isMobileNow() ? 1.25 : 1.5);
+    // Nitidez real en pantallas retina (antes 1.25 en celular se veía pixelado)
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
     renderer.setPixelRatio(dpr);
     renderer.toneMapping = THREE.NeutralToneMapping;
     renderer.toneMappingExposure = 1.08;
@@ -1116,7 +505,7 @@ export function PoliciesMorph3D() {
 
     // Build all 10 procedural sculpted 3D policy models
     const materials = createPolicyMaterials();
-    const modelsMap = buildPolicyModels(materials);
+    const modelsMap = buildPolicyImageModels();
     const orderedModels = POLICIES.map((p) => modelsMap[p.id]);
 
     // Orbiting brand sparkle particles (travel with anchorGroup!)
@@ -1152,7 +541,7 @@ export function PoliciesMorph3D() {
     const sparkMat = new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,
-      blending: THREE.AdditiveBlending,
+      blending: THREE.NormalBlending, // fondo claro: los destellos aditivos se perderían
       uniforms: {
         uT: { value: 0 },
         uPR: { value: dpr },
@@ -1415,7 +804,7 @@ export function PoliciesMorph3D() {
 
       const baseSpin = elapsed * 0.42 + window.scrollY * 0.0011;
       const swapSpin = morphIntensity * 2.85;
-      const rotY = (oscillates ? Math.sin(baseSpin * 0.95) * 0.5 : baseSpin) + tiltY + swapSpin;
+      const rotY = (oscillates ? Math.sin(baseSpin * 0.95) * 0.2 : baseSpin) + tiltY + swapSpin;
 
       pieceGroup.rotation.set(tiltX, rotY, Math.sin(elapsed * 0.65) * 0.035);
       pieceGroup.position.y = Math.sin(elapsed * 1.25) * 0.055;
@@ -1463,8 +852,8 @@ export function PoliciesMorph3D() {
         accumDt += stepDt;
         samples++;
         if (samples === 90) {
-          if (accumDt / samples > 1 / 38 && dpr > 1) {
-            dpr = 1;
+          if (accumDt / samples > 1 / 38 && dpr > 1.5) {
+            dpr = 1.5;
             renderer.setPixelRatio(dpr);
             sparkMat.uniforms.uPR.value = dpr;
             updateSize();
@@ -1542,7 +931,7 @@ export function PoliciesMorph3D() {
     <section
       id="politicas"
       ref={sectionRef}
-      className="relative overflow-x-clip bg-gradient-to-b from-[#250D15] via-[#2F111C] to-[#250D15] py-24 text-[#FDF9F8] sm:py-32"
+      className="relative overflow-x-clip bg-gradient-to-b from-[#FDF9F8] via-[#FDE4EA] to-[#FDF9F8] py-24 text-[#3E1824] sm:py-32"
     >
       {/* Ambient Velvet Glow Accents */}
       <div
@@ -1556,16 +945,16 @@ export function PoliciesMorph3D() {
 
       {/* Section Header */}
       <div className="relative z-10 mx-auto max-w-3xl px-5 text-center sm:px-8">
-        <span className="inline-flex items-center gap-2 rounded-full border border-[#F9B8CE]/30 bg-white/5 px-4 py-1.5 text-xs font-semibold tracking-[0.24em] text-[#F9B8CE] uppercase">
+        <span className="inline-flex items-center gap-2 rounded-full border border-[#F9B8CE]/30 bg-white/70 px-4 py-1.5 text-xs font-semibold tracking-[0.24em] text-[#B06776] uppercase">
           <Sparkles className="h-3.5 w-3.5 text-[#D4AF6A]" />
           Cuidado & Transparencia · MINJIN
         </span>
 
-        <h2 className="mt-5 font-[family-name:var(--font-display)] text-4xl font-semibold tracking-tight text-[#FDF9F8] sm:text-6xl">
+        <h2 className="mt-5 font-[family-name:var(--font-display)] text-4xl font-semibold tracking-tight text-[#3E1824] sm:text-6xl">
           Nuestras Políticas ♡
         </h2>
 
-        <p className="mx-auto mt-4 max-w-2xl font-[family-name:var(--font-sans)] text-sm leading-relaxed text-[#FDE4EA]/80 sm:text-base">
+        <p className="mx-auto mt-4 max-w-2xl font-[family-name:var(--font-sans)] text-sm leading-relaxed text-[#6B3A48] sm:text-base">
           Para brindarte la mejor experiencia, te compartimos nuestras políticas. ¡Gracias por tu
           comprensión!
         </p>
@@ -1584,19 +973,19 @@ export function PoliciesMorph3D() {
                   key={policy.id}
                   className="glass-velvet flex items-start gap-5 rounded-[1.9rem] p-6 sm:p-7"
                 >
-                  <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-[#D4AF6A]/45 bg-gradient-to-br from-[#3E1824] to-[#250D15] text-[#F9B8CE] shadow-inner">
+                  <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-[#D4AF6A]/45 bg-gradient-to-br from-white to-[#FDE4EA] text-[#B06776] shadow-inner">
                     <Icon className="h-6 w-6 text-[#D4AF6A]" />
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-baseline gap-3">
-                      <span className="font-[family-name:var(--font-display)] text-3xl font-semibold text-[#D4AF6A]">
+                      <span className="font-[family-name:var(--font-display)] text-3xl font-semibold text-[#B06776]">
                         {policy.number}
                       </span>
-                      <span className="text-[11px] font-semibold tracking-[0.2em] text-[#F9B8CE]/85 uppercase">
+                      <span className="text-[11px] font-semibold tracking-[0.2em] text-[#B06776] uppercase">
                         {policy.tag}
                       </span>
                     </div>
-                    <p className="mt-2 font-[family-name:var(--font-sans)] text-base leading-relaxed text-[#FDF9F8]">
+                    <p className="mt-2 font-[family-name:var(--font-sans)] text-base leading-relaxed text-[#3E1824]">
                       {policy.text}
                     </p>
                   </div>
@@ -1620,11 +1009,11 @@ export function PoliciesMorph3D() {
             {/* Graceful fallback if WebGL is unavailable */}
             {!webglReady && (
               <div className="absolute inset-0 flex items-center justify-center">
-                <div className="flex flex-col items-center gap-3 rounded-3xl border border-[#D4AF6A]/35 bg-[#250D15]/75 px-6 py-5 text-center backdrop-blur-md">
-                  <div className="flex h-16 w-16 items-center justify-center rounded-full border border-[#D4AF6A]/50 bg-[#3E1824]/85">
+                <div className="flex flex-col items-center gap-3 rounded-3xl border border-[#D4AF6A]/35 bg-white/85 px-6 py-5 text-center backdrop-blur-md">
+                  <div className="flex h-16 w-16 items-center justify-center rounded-full border border-[#D4AF6A]/50 bg-[#FDE4EA]">
                     <ActiveStaticIcon className="h-8 w-8 text-[#D4AF6A]" />
                   </div>
-                  <span className="text-xs font-medium tracking-widest text-[#F9B8CE] uppercase">
+                  <span className="text-xs font-medium tracking-widest text-[#B06776] uppercase">
                     {activePolicy.iconLabel}
                   </span>
                 </div>
@@ -1633,10 +1022,10 @@ export function PoliciesMorph3D() {
 
             {/* Subtle Floating Progress Indicator (bottom-left so it never collides with WhatsApp FAB) */}
             <div className="pointer-events-none absolute right-4 bottom-6 left-4 flex items-center justify-center sm:right-auto sm:left-6 sm:justify-start">
-              <div className="pointer-events-auto inline-flex items-center gap-3 rounded-full border border-[#F9B8CE]/25 bg-[#250D15]/82 px-3.5 py-2 shadow-[0_12px_32px_-8px_rgba(0,0,0,0.65)] backdrop-blur-md">
-                <span className="text-[11px] font-semibold tracking-[0.18em] text-[#D4AF6A] uppercase">
+              <div className="pointer-events-auto inline-flex items-center gap-3 rounded-full border border-[#F9B8CE]/25 bg-white/85 px-3.5 py-2 shadow-[0_12px_32px_-8px_rgba(176,103,118,0.25)] backdrop-blur-md">
+                <span className="text-[11px] font-semibold tracking-[0.18em] text-[#B06776] uppercase">
                   {activePolicy.number}
-                  <span className="text-[#F9B8CE]/45">/10</span>
+                  <span className="text-[#B06776]/50">/10</span>
                 </span>
                 <div className="flex items-center gap-1.5">
                   {POLICIES.map((p, idx) => {
@@ -1687,16 +1076,16 @@ export function PoliciesMorph3D() {
                     transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
                     className={`w-[64%] rounded-[1.6rem] border p-4 backdrop-blur-md transition-all duration-500 sm:w-[60%] sm:rounded-[2rem] sm:p-9 lg:w-[47%] ${
                       isActive
-                        ? 'border-[#D4AF6A]/60 bg-[#2A0E19]/84 shadow-[0_28px_70px_-18px_rgba(232,152,170,0.34)]'
-                        : 'border-[#F9B8CE]/20 bg-[#250D15]/74 opacity-85 hover:opacity-100'
+                        ? 'border-[#D4AF6A]/60 bg-white/90 shadow-[0_28px_70px_-18px_rgba(232,152,170,0.34)]'
+                        : 'border-[#E898AA]/30 bg-white/70 opacity-85 hover:opacity-100'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-4">
                       <div className="flex flex-wrap items-baseline gap-3">
-                        <span className="font-[family-name:var(--font-display)] text-3xl leading-none font-semibold tracking-tight text-[#D4AF6A] sm:text-5xl lg:text-6xl">
+                        <span className="font-[family-name:var(--font-display)] text-3xl leading-none font-semibold tracking-tight text-[#B06776] sm:text-5xl lg:text-6xl">
                           {policy.number}
                         </span>
-                        <span className="rounded-full border border-[#F9B8CE]/30 bg-[#E898AA]/14 px-3 py-1 text-[10px] font-semibold tracking-[0.2em] text-[#F9B8CE] uppercase sm:text-[11px]">
+                        <span className="rounded-full border border-[#F9B8CE]/30 bg-[#E898AA]/14 px-3 py-1 text-[10px] font-semibold tracking-[0.2em] text-[#B06776] uppercase sm:text-[11px]">
                           {policy.tag}
                         </span>
                       </div>
@@ -1706,7 +1095,7 @@ export function PoliciesMorph3D() {
                         className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border transition-colors duration-300 sm:h-11 sm:w-11 ${
                           isActive
                             ? 'border-[#D4AF6A]/60 bg-[#D4AF6A]/15 text-[#D4AF6A]'
-                            : 'border-white/15 bg-white/5 text-[#F9B8CE]/70'
+                            : 'border-[#E898AA]/30 bg-[#FDE4EA]/60 text-[#B06776]/70'
                         }`}
                       >
                         <Icon className="h-5 w-5" />
@@ -1718,11 +1107,11 @@ export function PoliciesMorph3D() {
                       className="my-5 h-px w-full bg-gradient-to-r from-[#D4AF6A]/50 via-[#E898AA]/35 to-transparent"
                     />
 
-                    <p className="font-[family-name:var(--font-sans)] text-[15px] leading-snug font-normal text-[#FDF9F8] sm:text-xl sm:leading-relaxed lg:text-[1.45rem] lg:leading-[1.48]">
+                    <p className="font-[family-name:var(--font-sans)] text-[15px] leading-snug font-normal text-[#3E1824] sm:text-xl sm:leading-relaxed lg:text-[1.45rem] lg:leading-[1.48]">
                       {policy.text}
                     </p>
 
-                    <div className="mt-5 flex items-center justify-between text-xs text-[#FDE4EA]/70">
+                    <div className="mt-5 flex items-center justify-between text-xs text-[#8A5665]">
                       <span className="inline-flex items-center gap-1.5">
                         <Heart className="h-3.5 w-3.5 fill-[#E898AA]/75 text-[#E898AA]" />
                         {policy.iconLabel}
@@ -1731,12 +1120,12 @@ export function PoliciesMorph3D() {
                         <button
                           type="button"
                           onClick={() => scrollToPolicy(idx + 1)}
-                          className="font-semibold tracking-wider text-[#D4AF6A] uppercase transition hover:text-[#F9B8CE]"
+                          className="font-semibold tracking-wider text-[#B06776] uppercase transition hover:text-[#E898AA]"
                         >
                           Siguiente ↓
                         </button>
                       ) : (
-                        <span className="font-semibold tracking-wider text-[#D4AF6A] uppercase">
+                        <span className="font-semibold tracking-wider text-[#B06776] uppercase">
                           MINJIN Glam Studio ✦
                         </span>
                       )}
@@ -1757,9 +1146,9 @@ export function PoliciesMorph3D() {
         transition={{ duration: 0.65 }}
         className="relative z-10 mx-auto mt-12 max-w-6xl px-5 text-center sm:mt-16 sm:px-8"
       >
-        <div className="mx-auto inline-flex flex-col items-center rounded-[2rem] border border-[#D4AF6A]/40 bg-gradient-to-r from-[#381422]/85 via-[#471A2B]/85 to-[#381422]/85 px-8 py-6 shadow-[0_20px_60px_-20px_rgba(212,175,106,0.35)] backdrop-blur-md sm:px-12 sm:py-8">
+        <div className="mx-auto inline-flex flex-col items-center rounded-[2rem] border border-[#D4AF6A]/40 bg-gradient-to-r from-white/85 via-[#FDE4EA]/85 to-white/85 px-8 py-6 shadow-[0_20px_60px_-20px_rgba(212,175,106,0.35)] backdrop-blur-md sm:px-12 sm:py-8">
           <span className="mb-2 h-px w-20 bg-gradient-to-r from-transparent via-[#D4AF6A] to-transparent" />
-          <p className="font-[family-name:var(--font-display)] text-2xl font-medium tracking-wide text-[#FDF9F8] sm:text-3xl lg:text-4xl">
+          <p className="font-[family-name:var(--font-display)] text-2xl font-medium tracking-wide text-[#3E1824] sm:text-3xl lg:text-4xl">
             ♡ Gracias por ser parte de MINJIN ♡
           </p>
           <span className="mt-3 h-px w-20 bg-gradient-to-r from-transparent via-[#E898AA] to-transparent" />
