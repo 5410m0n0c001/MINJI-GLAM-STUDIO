@@ -93,7 +93,7 @@ const LAYER_LABELS: readonly LayerLabel[] = [
   {
     num: '03',
     title: 'Base nude rosada',
-    detail: 'Tono lechoso uniforme con acabado limpio y natural.',
+    detail: 'Nude translúcido efecto jelly que deja ver el rosado natural de la uña.',
     startAt: 0.48,
   },
   {
@@ -110,8 +110,8 @@ const LAYER_LABELS: readonly LayerLabel[] = [
   },
   {
     num: '06',
-    title: 'Detalles: flor 3D y filo dorado',
-    detail: 'Relieve floral, balín dorado y líneas metálicas finas.',
+    title: 'Detalles: flor y filo dorado',
+    detail: 'Flor de pétalos blancos con balín dorado al centro y línea dorada que delinea la sonrisa.',
     startAt: 0.66,
   },
 ];
@@ -313,7 +313,7 @@ export function ManicureExploded() {
       if (mobileDetailRef.current) {
         mobileDetailRef.current.textContent = lbl
           ? lbl.detail
-          : 'Desde la extensión estructural hasta la flor 3D y filo dorado.';
+          : 'Desde la extensión estructural hasta la flor y el filo dorado.';
       }
       mobileDotRefs.current.forEach((dot, idx) => {
         if (!dot) return;
@@ -828,7 +828,7 @@ export function ManicureExploded() {
                 ref={stageRef}
                 className="relative aspect-[2/3] h-[48svh] max-h-[365px] max-w-[72vw] overflow-visible select-none sm:h-[54svh] sm:max-h-[480px] lg:h-[74svh] lg:max-h-[610px]"
                 role="img"
-                aria-label="Despiece de las capas de una manicura almendrada con punta francesa, flor en relieve y filo dorado"
+                aria-label="Despiece de las capas de una manicura almendrada con punta francesa, flor de pétalos blancos y filo dorado"
               >
                 {/* 1. Clean natural hand base (baked soft shadow, no CSS filter) */}
                 <img
@@ -1008,7 +1008,7 @@ export function ManicureExploded() {
                         ref={mobileDetailRef}
                         className="mt-0.5 text-xs leading-snug text-[#6B3A48]"
                       >
-                        Desde la extensión estructural hasta la flor 3D y filo dorado.
+                        Desde la extensión estructural hasta la flor y el filo dorado.
                       </p>
                     </div>
                   </div>
