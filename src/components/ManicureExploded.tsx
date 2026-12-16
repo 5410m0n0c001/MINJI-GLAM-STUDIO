@@ -13,7 +13,7 @@ import { intro, playSfx } from '../lib/sfx';
 gsap.registerPlugin(ScrollTrigger);
 
 // Momentos de la línea de tiempo en que algo se separa: anillos, uñas, uña protagonista al centro
-// cada capa (extensión, gel, base nude, punta, top coat, detalles 3D) y el regreso final de todo
+// cada capa (extensión, gel, base nude, punta, detalles, top coat) y el regreso final de todo
 // a su posición inicial (0.85). En cada uno suena un whoosh.
 const WHOOSH_CUES = [0.06, 0.15, 0.27, 0.36, 0.42, 0.48, 0.54, 0.6, 0.66, 0.85] as const;
 ScrollTrigger.config({ ignoreMobileResize: true });
@@ -104,14 +104,14 @@ const LAYER_LABELS: readonly LayerLabel[] = [
   },
   {
     num: '05',
-    title: 'Top coat de alto brillo',
-    detail: 'Sellado cristalino con brillo espejo de larga duración.',
+    title: 'Detalles: flor y filo dorado',
+    detail: 'Flor de pétalos blancos con balín dorado al centro y línea dorada que delinea la sonrisa.',
     startAt: 0.6,
   },
   {
     num: '06',
-    title: 'Detalles: flor y filo dorado',
-    detail: 'Flor de pétalos blancos con balín dorado al centro y línea dorada que delinea la sonrisa.',
+    title: 'Top coat de alto brillo',
+    detail: 'Sella todo el diseño con brillo espejo de larga duración.',
     startAt: 0.66,
   },
 ];
@@ -145,7 +145,8 @@ interface BreakpointLayout {
  * 2-tier 3D perspective fan coordinates in 1000x1500 stage space:
  * - Hand recedes softly to upper backdrop (scale ~0.86, opacity 0.55, zero blur)
  * - Row 1 (mid-depth): Tip (1.2x) -> Gel (1.55x) -> Nude (1.95x)
- * - Row 2 (foreground): French (2.4x) -> Top coat (2.75x) -> Flower 3D (3.4x) + Gold trim
+ * - Row 2 (foreground): French (2.4x) -> Details: flower (3.4x) + gold trim -> Top coat (2.5x)
+ *   (técnica real: los detalles pintados se sellan con el top coat, que va al final)
  * Verified mathematically to fit inside 1280x800 desktop and 375x760 mobile viewports with zero clipping.
  */
 const DESKTOP_LAYOUT: BreakpointLayout = {
@@ -159,9 +160,9 @@ const DESKTOP_LAYOUT: BreakpointLayout = {
     gel: { tx: 465, ty: 615, scale: 1.42, rotation: -2 },
     nude: { tx: 880, ty: 610, scale: 1.62, rotation: 3 },
     french: { tx: 45, ty: 1170, scale: 2.4, rotation: -6 },
-    topcoat: { tx: 490, ty: 1095, scale: 2.5, rotation: 1 },
-    flower: { tx: 975, ty: 1120, scale: 3.4, rotation: 4 },
-    goldLine: { tx: 865, ty: 1385, scale: 2.25, rotation: -12 },
+    topcoat: { tx: 905, ty: 1095, scale: 2.5, rotation: 4 },
+    flower: { tx: 505, ty: 1100, scale: 3.4, rotation: 2 },
+    goldLine: { tx: 470, ty: 1390, scale: 2.25, rotation: -10 },
   },
 };
 
@@ -176,9 +177,9 @@ const MOBILE_LAYOUT: BreakpointLayout = {
     gel: { tx: 480, ty: 625, scale: 1.34, rotation: -2 },
     nude: { tx: 890, ty: 615, scale: 1.52, rotation: 3 },
     french: { tx: 60, ty: 1155, scale: 2.2, rotation: -6 },
-    topcoat: { tx: 485, ty: 1125, scale: 2.22, rotation: 1 },
-    flower: { tx: 935, ty: 1145, scale: 3.05, rotation: 3 },
-    goldLine: { tx: 835, ty: 1410, scale: 1.98, rotation: -12 },
+    topcoat: { tx: 885, ty: 1125, scale: 2.22, rotation: 3 },
+    flower: { tx: 495, ty: 1130, scale: 3.05, rotation: 2 },
+    goldLine: { tx: 460, ty: 1415, scale: 1.98, rotation: -10 },
   },
 };
 
@@ -313,7 +314,7 @@ export function ManicureExploded() {
       if (mobileDetailRef.current) {
         mobileDetailRef.current.textContent = lbl
           ? lbl.detail
-          : 'Desde la extensión estructural hasta la flor y el filo dorado.';
+          : 'Desde la extensión estructural hasta el top coat que sella todo.';
       }
       mobileDotRefs.current.forEach((dot, idx) => {
         if (!dot) return;
@@ -364,21 +365,21 @@ export function ManicureExploded() {
           el: protagTopcoatRef.current,
           key: 'protag-topcoat',
           pose: layout.poses.topcoat,
-          startAt: 0.6,
+          startAt: 0.66,
           duration: 0.085,
         },
         {
           el: protagFlowerRef.current,
           key: 'protag-flower',
           pose: layout.poses.flower,
-          startAt: 0.66,
+          startAt: 0.6,
           duration: 0.095,
         },
         {
           el: protagGoldRef.current,
           key: 'protag-gold-line',
           pose: layout.poses.goldLine,
-          startAt: 0.675,
+          startAt: 0.615,
           duration: 0.09,
         },
       ];
@@ -784,8 +785,8 @@ export function ManicureExploded() {
               </h2>
 
               <p className="mx-auto mt-1.5 max-w-md text-[11.5px] leading-snug text-[#6B3A48] sm:mt-2.5 sm:text-sm lg:mx-0 lg:text-[15px] lg:leading-relaxed">
-                Cada set se construye capa por capa: desde la estructura que da soporte hasta el
-                brillo espejo y los detalles aplicados a mano.
+                Cada set se construye capa por capa: desde la estructura que da soporte hasta los
+                detalles aplicados a mano, sellados con brillo espejo.
               </p>
             </div>
 
@@ -1008,7 +1009,7 @@ export function ManicureExploded() {
                         ref={mobileDetailRef}
                         className="mt-0.5 text-xs leading-snug text-[#6B3A48]"
                       >
-                        Desde la extensión estructural hasta la flor y el filo dorado.
+                        Desde la extensión estructural hasta el top coat que sella todo.
                       </p>
                     </div>
                   </div>
