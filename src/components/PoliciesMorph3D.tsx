@@ -9,7 +9,7 @@ import {
   Ban,
   Eye,
   Calendar,
-  Hand,
+  Gem,
   Coins,
   Sparkles,
   Hourglass,
@@ -78,7 +78,7 @@ const POLICIES: PolicyItem[] = [
     tag: 'Trabajo Externo',
     iconLabel: 'Retiro completo previo',
     text: 'Para uñas y pestañas de otros estudios se debe hacer retiro completo antes de cualquier otro set.',
-    StaticIcon: Hand,
+    StaticIcon: Gem,
   },
   {
     id: 'coin',
