@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { playSfx, preloadSfx, unlockSfx } from '../lib/sfx';
+import { intro, playSfx, preloadSfx, unlockSfx } from '../lib/sfx';
 
 // Secuencia de entrada (segundos desde el toque en "Adelante"):
-// 0 riser mientras se escribe la frase → 3.3 reflexión → 4.3 frase en coreano →
-// 7.0 riser otra vez como transición; la cortina se abre para terminar justo en su pico.
-const T = { write: 3.3, reflexion: 3.3, coreano: 4.3, transition: 7.0, transitionOffset: 1.4, open: 8.3, end: 9.2 };
+// 0 riser mientras se escribe la frase → 3.3 reflexión → 4.3 frase en coreano (dura 3 s) →
+// 7.4 ya terminó la frase: se abre la cortina → 8.2 arrancan el video y los demás sonidos.
+const T = { write: 3.3, reflexion: 3.3, coreano: 4.3, open: 7.4, end: 8.2 };
 
 export function Preloader() {
   const [visible, setVisible] = useState(true);
@@ -31,14 +31,15 @@ export function Preloader() {
     if (started) return;
     setStarted(true);
     unlockSfx();
-    // Mientras dura la entrada, el video baja su volumen
-    window.dispatchEvent(new Event('minjin:frase-inicio'));
     playSfx('riser', { volume: 0.85 });
     playSfx('reflexion', { delay: T.reflexion, volume: 0.85 });
     playSfx('coreano', { delay: T.coreano });
-    playSfx('riser', { delay: T.transition, offset: T.transitionOffset, volume: 0.85 });
     window.setTimeout(() => setVisible(false), T.open * 1000);
-    window.setTimeout(() => window.dispatchEvent(new Event('minjin:frase-fin')), T.end * 1000);
+    // Al terminar la entrada arrancan el video y los demás sonidos de la página
+    window.setTimeout(() => {
+      intro.done = true;
+      window.dispatchEvent(new Event('minjin:entrada-fin'));
+    }, T.end * 1000);
   };
 
   return (

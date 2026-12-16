@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Volume2, VolumeX } from 'lucide-react';
+import { intro } from '../lib/sfx';
 
 const VIDEO_ID = 'DbRnPngSWvA';
 
@@ -11,6 +12,8 @@ interface YTPlayer {
   unMute(): void;
   setVolume(v: number): void;
   playVideo(): void;
+  pauseVideo(): void;
+  seekTo(seconds: number, allowSeekAhead: boolean): void;
   getPlayerState(): number;
 }
 declare global {
@@ -47,7 +50,6 @@ export function InaugurationVideo() {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const userChoseRef = useRef(false);
   const soundRequestedRef = useRef(false);
-  const volumeRef = useRef(80); // baja a 12 mientras suena la frase en coreano de la entrada
   const [muted, setMuted] = useState(true);
   // En móvil (sobre todo iPhone) el navegador puede rechazar el sonido activado desde la página:
   // entonces el video se vuelve tocable para que el toque llegue directo al reproductor de YouTube.
@@ -72,6 +74,11 @@ export function InaugurationVideo() {
         events: {
           onReady: (e: { target: YTPlayer }) => {
             e.target.mute();
+            // Durante la entrada el video espera en pausa
+            if (!intro.done) {
+              e.target.pauseVideo();
+              return;
+            }
             e.target.playVideo();
             if (soundRequestedRef.current && !userChoseRef.current) trySound(e.target);
           },
@@ -81,7 +88,7 @@ export function InaugurationVideo() {
 
     const trySound = (p: YTPlayer) => {
       p.unMute();
-      p.setVolume(volumeRef.current);
+      p.setVolume(80);
       p.playVideo();
       setMuted(false);
       window.setTimeout(() => {
@@ -96,6 +103,10 @@ export function InaugurationVideo() {
     const enableSound = (e: Event) => {
       if (userChoseRef.current || buttonRef.current?.contains(e.target as Node)) return;
       soundRequestedRef.current = true;
+      if (!intro.done) {
+        removeListeners(); // el sonido arranca al terminar la entrada (onIntroEnd)
+        return;
+      }
       const p = playerRef.current;
       if (!p) return; // si el reproductor aún carga, onReady activa el sonido
       trySound(p);
@@ -120,14 +131,15 @@ export function InaugurationVideo() {
     window.addEventListener('blur', onIframeTap);
 
     // Mientras suena la frase en coreano de la entrada, el video baja su volumen
-    const setVol = (v: number) => {
-      volumeRef.current = v;
-      playerRef.current?.setVolume(v);
+    // Al terminar la entrada, el video arranca desde el inicio (con sonido si el visitante ya tocó)
+    const onIntroEnd = () => {
+      const p = playerRef.current;
+      if (!p) return; // si aún carga, onReady lo arranca
+      p.seekTo(0, true);
+      if (soundRequestedRef.current && !userChoseRef.current) trySound(p);
+      else p.playVideo();
     };
-    const duck = () => setVol(12);
-    const unduck = () => setVol(80);
-    window.addEventListener('minjin:frase-inicio', duck);
-    window.addEventListener('minjin:frase-fin', unduck);
+    window.addEventListener('minjin:entrada-fin', onIntroEnd);
 
     const events = ['pointerdown', 'keydown', 'touchstart'] as const;
     const removeListeners = () => events.forEach((ev) => window.removeEventListener(ev, enableSound));
@@ -137,8 +149,7 @@ export function InaugurationVideo() {
       cancelled = true;
       removeListeners();
       window.removeEventListener('blur', onIframeTap);
-      window.removeEventListener('minjin:frase-inicio', duck);
-      window.removeEventListener('minjin:frase-fin', unduck);
+      window.removeEventListener('minjin:entrada-fin', onIntroEnd);
     };
   }, []);
 

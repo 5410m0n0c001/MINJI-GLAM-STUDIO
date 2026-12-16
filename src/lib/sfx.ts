@@ -10,6 +10,9 @@ const FILES = {
 
 export type SfxName = keyof typeof FILES;
 
+/** La entrada (pantalla "Adelante" y su secuencia sonora) sigue en curso hasta que se dispara 'minjin:entrada-fin'. */
+export const intro = { done: false };
+
 let ctx: AudioContext | null = null;
 const buffers: Partial<Record<SfxName, Promise<AudioBuffer | null>>> = {};
 
@@ -62,6 +65,7 @@ export function playSfx(name: SfxName, opts: { delay?: number; offset?: number; 
 export function installClickSound() {
   const onClick = () => {
     unlockSfx();
+    if (!intro.done) return; // durante la entrada solo suena su propia secuencia
     playSfx('click', { volume: 0.45 });
   };
   document.addEventListener('click', onClick, true);
