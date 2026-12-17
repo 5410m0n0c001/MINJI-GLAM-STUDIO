@@ -34,6 +34,7 @@ import { ManicureExploded } from './components/ManicureExploded';
 import { PoliciesMorph3D } from './components/PoliciesMorph3D';
 import { FloatingActions } from './components/FloatingActions';
 import { ReferralPromo } from './components/ReferralPromo';
+import { PackagesShowcase } from './components/PackagesShowcase';
 import { SpaceRental } from './components/SpaceRental';
 import {
   FAQ_ITEMS,
@@ -390,7 +391,7 @@ export function App() {
             </h2>
 
             <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-[#6B3A48] sm:text-base">
-              Precios de inauguración y beneficios por recomendarnos: en <strong>MINJIN GLAM STUDIO</strong>{' '}
+              Precios de inauguración, paquetes completos y beneficios por recomendarnos: en <strong>MINJIN GLAM STUDIO</strong>{' '}
               consentirte siempre sale mejor.
             </p>
           </motion.div>
@@ -480,6 +481,8 @@ export function App() {
               </motion.div>
             ))}
           </div>
+
+          <PackagesShowcase onBook={openBooking} />
 
           <ReferralPromo />
         </div>
