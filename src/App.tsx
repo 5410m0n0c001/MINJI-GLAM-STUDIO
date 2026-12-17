@@ -33,6 +33,8 @@ import { EditorialLookbook } from './components/EditorialLookbook';
 import { ManicureExploded } from './components/ManicureExploded';
 import { PoliciesMorph3D } from './components/PoliciesMorph3D';
 import { FloatingActions } from './components/FloatingActions';
+import { ReferralPromo } from './components/ReferralPromo';
+import { SpaceRental } from './components/SpaceRental';
 import {
   FAQ_ITEMS,
   PROMO_ITEMS,
@@ -478,6 +480,8 @@ export function App() {
               </motion.div>
             ))}
           </div>
+
+          <ReferralPromo />
         </div>
       </section>
 
@@ -874,6 +878,8 @@ export function App() {
           </div>
         </div>
       </section>
+
+      <SpaceRental />
 
       {/* ============================================================
           8. PREGUNTAS FRECUENTES — Animated Accordion (#133)

@@ -15,6 +15,7 @@ const NAV_LINKS = [
   { label: 'Políticas', href: '#politicas' },
   { label: 'Galería', href: '#galeria' },
   { label: 'Ubicación', href: '#agenda' },
+  { label: 'Renta', href: '#renta' },
 ];
 
 export function Navbar({ onOpenBooking }: NavbarProps) {
