@@ -383,15 +383,15 @@ export function App() {
             </span>
 
             <h2 className="mt-4 font-[family-name:var(--font-display)] text-4xl font-semibold tracking-tight text-[#3E1824] sm:text-6xl">
-              Promociones ×{' '}
+              Promociones{' '}
               <span className="outline-glam-text inline-block cursor-default font-bold tracking-[0.08em]">
-                INAUGURACIÓN
+                MINJIN
               </span>
             </h2>
 
             <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-[#6B3A48] sm:text-base">
-              Celebramos la apertura de <strong>MINJIN GLAM STUDIO</strong> en Cuernavaca con precios
-              irresistibles pensados para consentirte todo el mes.
+              Precios de inauguración y beneficios por recomendarnos: en <strong>MINJIN GLAM STUDIO</strong>{' '}
+              consentirte siempre sale mejor.
             </p>
           </motion.div>
 
