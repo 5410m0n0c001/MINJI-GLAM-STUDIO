@@ -28,23 +28,8 @@ export function ReferralPromo() {
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: '-60px' }}
       transition={{ duration: 0.7 }}
-      className="glass-coquette mt-16 grid items-center gap-10 overflow-hidden rounded-[2.5rem] p-6 sm:p-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]"
+      className="glass-coquette mx-auto mt-16 max-w-3xl overflow-hidden rounded-[2.5rem] p-6 text-center sm:p-10"
     >
-      <a
-        href="assets/promos/referidos.webp"
-        target="_blank"
-        rel="noopener noreferrer"
-        className="group mx-auto block w-full max-w-sm overflow-hidden rounded-[2rem] shadow-[0_24px_60px_-24px_rgba(176,103,118,0.55)]"
-        aria-label="Ver flyer completo de la promo de referidas"
-      >
-        <img
-          src="assets/promos/referidos.webp"
-          alt="Flyer: Entre más amigas traigas, más ahorras"
-          loading="lazy"
-          className="h-auto w-full transition-transform duration-700 group-hover:scale-[1.03]"
-        />
-      </a>
-
       <div>
         <span className="inline-flex items-center gap-2 rounded-full bg-[#FDE4EA] px-4 py-1.5 text-xs font-semibold tracking-[0.24em] text-[#B06776] uppercase">
           <Users className="h-3.5 w-3.5 text-[#D4AF6A]" />
@@ -52,7 +37,7 @@ export function ReferralPromo() {
         </span>
         <h3 className="mt-4 font-[family-name:var(--font-display)] text-3xl leading-tight font-semibold text-[#3E1824] sm:text-5xl">
           ¡Entre más amigas traigas,{' '}
-          <span className="font-[family-name:var(--font-script)] font-normal text-[#B06776]">
+          <span className="block font-[family-name:var(--font-script)] font-normal text-[#B06776]">
             más ahorras!
           </span>
         </h3>
@@ -60,7 +45,7 @@ export function ReferralPromo() {
           Recomienda nuestro estudio y gana increíbles descuentos en tus servicios ♡
         </p>
 
-        <ul className="mt-7 space-y-3">
+        <ul className="mt-7 space-y-3 text-left">
           {TIERS.map((t, i) => (
             <motion.li
               key={t.friends}
@@ -91,7 +76,7 @@ export function ReferralPromo() {
           ))}
         </ul>
 
-        <p className="mt-6 flex items-center gap-2 font-[family-name:var(--font-script)] text-3xl text-[#B06776]">
+        <p className="mt-6 flex items-center justify-center gap-2 font-[family-name:var(--font-script)] text-3xl text-[#B06776]">
           ¡Así de fácil! <Heart className="h-5 w-5" />
         </p>
         <p className="text-sm text-[#6B3A48]">
